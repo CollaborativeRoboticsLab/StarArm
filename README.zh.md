@@ -1,6 +1,6 @@
 # Star Arm 102 与 ROS 2 Humble
 
-[← 首页](../README.zh.md)　|　<sub>[English](README.md) / **简体中文**</sub>
+[← 首页](https://github.com/servodevelop/Star-Arm-102/blob/main/README.zh.md)　|　<sub>[English](README.md) / **简体中文**</sub>
 
 使用 MoveIt 2 规划运动，在 Gazebo 中测试仿真，或手动拖动机械臂录制并回放轨迹。安装一次工作区，再按目标选择需要的功能。
 
@@ -11,7 +11,7 @@
 | 在物理仿真环境中测试运动 | [Gazebo 仿真](#gazebo) | 否 |
 | 手动示范，再让机械臂重复动作 | [拖动示教与回放](#teaching) | 是 |
 
-**验证状态：** 本初稿已按仓库源码核对；Ubuntu／ROS 构建、仿真及实机验收仍待完成。真机启动配置已对齐夹爪动作接口，实际执行仍需按下文完成验证。[验证记录](../docs/validation.md)。
+**验证状态：** 本初稿已按仓库源码核对；Ubuntu／ROS 构建、仿真及实机验收仍待完成。真机启动配置已对齐夹爪动作接口，实际执行仍需按下文完成验证。[验证记录](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/validation.md)。
 
 **目录：**
 
@@ -29,9 +29,9 @@
 
 ## 开始前的准备
 
-使用 **Ubuntu 22.04 + ROS 2 Humble**。实物操作面向 **102-FL**；本指南不代表已经验证 LD／HD 的 ROS 支持。虚拟规划和 Gazebo 无需给实物机械臂上电。Python 遥操作与 [LeRobot 流程](../lerobot/README.zh.md)无需安装 ROS。
+使用 **Ubuntu 22.04 + ROS 2 Humble**。实物操作面向 **102-FL**；本指南不代表已经验证 LD／HD 的 ROS 支持。虚拟规划和 Gazebo 无需给实物机械臂上电。Python 遥操作与 [LeRobot 流程](https://github.com/servodevelop/Star-Arm-102/blob/main/lerobot/README.zh.md)无需安装 ROS。
 
-实物操作前，完成[电源、USB 接线和通信检查](../docs/getting-started.zh.md#connect)。自行装配或更换过舵机，请先完成 [DIY 硬件零位校准与 PID 配置](../docs/diy-assembly/README.zh.md)。本页默认这些准备工作已经完成。
+实物操作前，完成[电源、USB 接线和通信检查](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/getting-started.zh.md#connect)。自行装配或更换过舵机，请先完成 [DIY 硬件零位校准与 PID 配置](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/diy-assembly/README.zh.md)。本页默认这些准备工作已经完成。
 
 | 组件 | 负责什么 |
 | --- | --- |
@@ -55,33 +55,35 @@ source /opt/ros/humble/setup.bash
 sudo apt update
 sudo apt install ros-humble-moveit ros-humble-ros2-control ros-humble-ros2-controllers ros-humble-xacro python3-colcon-common-extensions python3-rosdep python3-pip python3-serial
 python3 -m pip install --user fashionstar-uart-sdk==1.3.12
-git clone https://github.com/servodevelop/Star-Arm-102.git
-cd Star-Arm-102/ros2-humble
+cd /path/to/colcon_ws
 ```
 
-如果已经克隆仓库，直接进入其中的 `ros2-humble` 目录，无需再次克隆。仅在 rosdep 尚未初始化时执行一次 `sudo rosdep init`，然后构建：
+将此仓库放在工作区的 `src/StarArm` 下。仅在 rosdep 尚未初始化时执行一次 `sudo rosdep init`，然后构建：
 
 ```bash
 rosdep update
-rosdep install --from-paths src --ignore-src -r -y
-colcon build
+rosdep install --from-paths src/StarArm --ignore-src -r -y
+colcon build --base-paths src/StarArm
 source install/setup.bash
-ros2 pkg prefix stararm102_moveit_config
-ros2 pkg executables robo_driver
-ros2 pkg executables ros2_bag_recorder
+ros2 pkg prefix stararm_moveit_config
+ros2 pkg executables stararm_driver
+ros2 pkg executables stararm_bag_recorder
 ```
 
-**成功标志：** 构建没有失败的功能包，配置包路径指向当前工作区，并能找到 `robo_driver driver` 与 `ros2_bag_recorder bag_recorder` 可执行入口。
+**成功标志：** 构建没有失败的功能包，配置包路径指向当前工作区，并能找到 `stararm_driver driver` 与 `stararm_bag_recorder bag_recorder` 可执行入口。
 
 **每个新终端**都要进入同一个工作区，并加载两层环境。将示例路径替换为实际仓库位置：
 
 ```bash
-cd /path/to/Star-Arm-102/ros2-humble
+cd /path/to/colcon_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ```
 
 Gazebo 所需的额外依赖见 [Gazebo 章节](#gazebo)。
+
+功能包使用 `stararm_` 前缀。`robo_interfaces` 更名为
+`stararm_interfaces` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -97,7 +99,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 launch stararm102_moveit_config demo.launch.py
+ros2 launch stararm_moveit_config demo.launch.py
 ```
 
 1. 等待 RViz 显示模型和 MotionPlanning 面板，确认固定坐标系为 `world`。
@@ -109,7 +111,7 @@ ros2 launch stararm102_moveit_config demo.launch.py
 RViz 中的演示画面应与以下截图类似：
 
 <p align="center">
-  <img src="media/virtual-arm-demo.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
+  <img src="docs/virtual-arm-demo.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
   <em>虚拟机械臂 RViz 演示画面</em>
 </p>
 
@@ -124,11 +126,11 @@ RViz 中的演示画面应与以下截图类似：
 
 **目标：** 规划一段小范围运动，再由 102-FL 执行。先完成虚拟机械臂练习。
 
-启动前请核对[关节与舵机 ID 映射](../docs/specifications.zh.md#joint-ids-and-names)：`joint1`–`joint6` 对应 ID 0–5，`joint7_left` 对应夹爪 ID 6；名称中的数字不是通信 ID。
+启动前请核对[关节与舵机 ID 映射](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/specifications.zh.md#joint-ids-and-names)：`joint1`–`joint6` 对应 ID 0–5，`joint7_left` 对应夹爪 ID 6；名称中的数字不是通信 ID。
 
 ### 配置端口并启动驱动
 
-在 [robo_driver.py](src/robo_driver/robo_driver/robo_driver.py) 中，将 `SERVO_PORT_NAME` 改为 FL 实际串口；当前默认 `/dev/ttyUSB0`，波特率 `1000000`。端口目前是源码常量，不能直接当作启动参数传入。修改后重新构建并加载工作区环境。
+在 [stararm_driver.py](stararm_driver/stararm_driver/stararm_driver.py) 中，将 `SERVO_PORT_NAME` 改为 FL 实际串口；当前默认 `/dev/ttyUSB0`，波特率 `1000000`。端口目前是源码常量，不能直接当作启动参数传入。修改后重新构建并加载工作区环境。
 
 **启动会下发运动目标：** 驱动会重置多圈计数，并在默认 `lock=enable` 时发送初始关节目标。连接前固定底座、确认硬件参考姿态；释放扭矩时托住机械臂，并确保可切断舵机电源。`Ctrl+C` 不保证硬件立即停止或释放扭矩。
 
@@ -141,7 +143,7 @@ source install/setup.bash
 终端 1——启动驱动与轨迹桥接节点：
 
 ```bash
-ros2 launch stararm102_moveit_config driver.launch.py
+ros2 launch stararm_moveit_config driver.launch.py
 ```
 
 终端 2——加载环境后，先检查反馈，再打开 MoveIt：
@@ -149,14 +151,14 @@ ros2 launch stararm102_moveit_config driver.launch.py
 ```bash
 ros2 topic echo /joint_states --once
 ros2 action list -t
-ros2 launch stararm102_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_moveit_config actual_robot_demo.launch.py
 ```
 
 ### 规划并检查结果
 
 确认 `joint1`–`joint6` 和 `joint7_left` 有反馈，且 RViz 姿态与实物一致。选择 `arm`，规划一段小范围、可到达的运动，检查路径后再执行。确认方向及实际运动正确，再扩大范围。
 
-**真机夹爪接口：** 共享的 [MoveIt 配置](src/stararm102_moveit_config/config/moveit_controllers.yaml)使用仿真所需的 `FollowJointTrajectory`。[真机启动文件](src/stararm102_moveit_config/launch/move_group_rviz.launch.py)将夹爪控制器覆盖为 `GripperCommand`、`action_ns=gripper_cmd`、`command_joint=joint7_left`，与[实物桥接节点](src/stararm102_controller/stararm102_controller/stararm102_controller.py)的 `/hand_controller/gripper_cmd` 对齐。这已在源码配置层面解决接口不一致；夹爪方向、范围和执行仍需实机测试。虚拟测试成功不代表实物验收通过。
+**真机夹爪接口：** 共享的 [MoveIt 配置](stararm_moveit_config/config/moveit_controllers.yaml)使用仿真所需的 `FollowJointTrajectory`。[真机启动文件](stararm_moveit_config/launch/move_group_rviz.launch.py)将夹爪控制器覆盖为 `GripperCommand`、`action_ns=gripper_cmd`、`command_joint=joint7_left`，与[实物桥接节点](stararm_controller/stararm_controller/stararm_controller.py)的 `/hand_controller/gripper_cmd` 对齐。这已在源码配置层面解决接口不一致；夹爪方向、范围和执行仍需实机测试。虚拟测试成功不代表实物验收通过。
 
 **成功标志：** 反馈与实物姿态一致，手臂按预览轨迹小幅运动，方向符合预期。真机夹爪需单独完成后续验收。
 
@@ -183,7 +185,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 launch stararm102_moveit_config gazebo_demo.launch.py
+ros2 launch stararm_moveit_config gazebo_demo.launch.py
 ```
 
 这一个启动文件已包含 Gazebo、模型加载、控制器、MoveIt 与 RViz。**不要在另一终端重复启动 `stararm102_gazebo.launch.py`。** 独立 Gazebo 启动文件仅作为只查看仿真的另一种选择。
@@ -214,17 +216,17 @@ ros2 launch stararm102_moveit_config gazebo_demo.launch.py
 运行中的演示画面应与以下截图类似：
 
 <p align="center">
-  <img src="media/virtual-arm-demo-1.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
+  <img src="docs/virtual-arm-demo-1.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
   <em>虚拟机械臂 RViz 演示画面</em>
 </p>
 
 <p align="center">
-  <img src="media/gazebo-demo-2.png" alt="Gazebo 演示画面 2" width="720"><br>
+  <img src="docs/gazebo-demo-2.png" alt="Gazebo 演示画面 2" width="720"><br>
   <em>Gazebo 演示画面 2</em>
 </p>
 
 <p align="center">
-  <img src="media/gazebo-demo-3.png" alt="Gazebo 演示画面 3" width="720"><br>
+  <img src="docs/gazebo-demo-3.png" alt="Gazebo 演示画面 3" width="720"><br>
   <em>Gazebo 演示画面 3</em>
 </p>
 
@@ -238,7 +240,7 @@ ros2 launch stararm102_moveit_config gazebo_demo.launch.py
 
 **目标：** 手动拖动 102-FL，保存动作，再让机械臂回放。这是释放扭矩后的示教，不是重力补偿。全程托住机械臂，不要强行推动关节。
 
-录制器将 `/joint_states` 转换为 `robo_interfaces/msg/SetAngle` 指令，并按 `set_angle_topic` 存入 ROS bag。它不会录制 LeRobot 所需的图像／动作数据集，也不会训练策略。回放只是重复指令，不会适应物体位置变化或重新规划避障。
+录制器将 `/joint_states` 转换为 `stararm_interfaces/msg/SetAngle` 指令，并按 `set_angle_topic` 存入 ROS bag。它不会录制 LeRobot 所需的图像／动作数据集，也不会训练策略。回放只是重复指令，不会适应物体位置变化或重新规划避障。
 
 ### 解锁并录制
 
@@ -251,7 +253,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 run robo_driver driver --ros-args -p lock:=disable
+ros2 run stararm_driver driver --ros-args -p lock:=disable
 ```
 
 `lock=disable` 跳过初始位置指令并释放扭矩，但启动时仍会重置多圈计数。它并不会屏蔽后续运动指令，因此必须停止其他指令发布程序。
@@ -260,7 +262,7 @@ ros2 run robo_driver driver --ros-args -p lock:=disable
 
 ```bash
 ros2 topic echo /joint_states --once
-ros2 run ros2_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teaching-001
+ros2 run stararm_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teaching-001
 ```
 
 按 **Enter** 开始，缓慢示范一段短距离、无遮挡的动作；只有确认夹爪映射后才加入夹爪动作。再次按 **Enter** 停止，等待程序输出保存的消息数量。随录制记下起始姿态、物体位置、硬件配置与仓库版本。
@@ -273,7 +275,7 @@ ros2 run ros2_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teaching-0
 ros2 bag info ./bag/fl-teaching-001
 ```
 
-**录制成功标志：** bag 中包含类型为 `robo_interfaces/msg/SetAngle` 的 `set_angle_topic`，消息数量大于零，时长与示范相符。这只能确认指令已保存，不能证明运动正确。保留整个 bag 目录，下次录制换一个新名称。
+**录制成功标志：** bag 中包含类型为 `stararm_interfaces/msg/SetAngle` 的 `set_angle_topic`，消息数量大于零，时长与示范相符。这只能确认指令已保存，不能证明运动正确。保留整个 bag 目录，下次录制换一个新名称。
 
 ### 在实物上回放
 
@@ -282,7 +284,7 @@ ros2 bag info ./bag/fl-teaching-001
 终端 1——启动正常驱动：
 
 ```bash
-ros2 run robo_driver driver
+ros2 run stararm_driver driver
 ```
 
 终端 2——确认启动运动结束后，单次回放：
@@ -313,7 +315,7 @@ ros2 topic echo /joint_states --once
 在 MoveIt 运行时，用另一终端启动位姿读取节点：
 
 ```bash
-ros2 launch stararm102_moveit_config arm_moveit_read.launch.py
+ros2 launch stararm_moveit_config arm_moveit_read.launch.py
 ```
 
 再用一个已加载环境的终端查看位姿输出：
@@ -324,14 +326,14 @@ ros2 topic echo /real_position_orientation --once
 
 ### 发布已检查的目标序列
 
-先阅读 [topic_publisher.cpp](src/arm_moveit_write/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标、重新构建后，再分别在两个终端启动读写节点和发布器：
+先阅读 [topic_publisher.cpp](stararm_moveit_write/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标、重新构建后，再分别在两个终端启动读写节点和发布器：
 
 ```bash
-ros2 launch stararm102_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_moveit_config moveit_write_read.launch.py
 ```
 
 ```bash
-ros2 run arm_moveit_write topic_publisher
+ros2 run stararm_moveit_write topic_publisher
 ```
 
 单独的位姿读取节点与组合读写启动二选一，不要重复启动。向实物发送夹爪指令前，请核对[真机夹爪接口及待完成验证](#real-arm)。
@@ -345,12 +347,12 @@ ros2 run arm_moveit_write topic_publisher
 | 接口 | 类型 | 含义 |
 | --- | --- | --- |
 | `/joint_states` | `sensor_msgs/msg/JointState` | 关节反馈；转动关节位置单位为弧度 |
-| `/set_angle_topic` | `robo_interfaces/msg/SetAngle` | 底层舵机目标；角度单位为度，时间单位为毫秒 |
+| `/set_angle_topic` | `stararm_interfaces/msg/SetAngle` | 底层舵机目标；角度单位为度，时间单位为毫秒 |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | 真机手臂轨迹桥接 |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | 实物桥接端点；由真机启动文件的覆盖配置选用 |
-| `/real_position_orientation` | `robo_interfaces/msg/PositionOrientation` | 位姿读取输出；位置与四元数 |
-| `/position_orientation_topic` | `robo_interfaces/msg/PositionOrientation` | 位姿写入示例的目标输入 |
-| `/gripper_command_topic` | `robo_interfaces/msg/GripperCommand` | 位姿写入示例的 `open`／`close` 目标 |
+| `/real_position_orientation` | `stararm_interfaces/msg/PositionOrientation` | 位姿读取输出；位置与四元数 |
+| `/position_orientation_topic` | `stararm_interfaces/msg/PositionOrientation` | 位姿写入示例的目标输入 |
+| `/gripper_command_topic` | `stararm_interfaces/msg/GripperCommand` | 位姿写入示例的 `open`／`close` 目标 |
 
 `set_angle_topic` 直接到达驱动，不经过 MoveIt 碰撞规划。不能根据其他机械臂的 API 推断本仓库具备重力补偿、急停服务或多臂支持。
 
@@ -361,7 +363,7 @@ ros2 run arm_moveit_write topic_publisher
 | 现象 | 优先检查 |
 | --- | --- |
 | 找不到功能包或命令 | 构建结果、当前目录及两层环境加载 |
-| 串口不存在、权限不足或被占用 | 实际设备路径、[权限](../docs/getting-started.zh.md#identify-serial-ports)、其他串口程序 |
+| 串口不存在、权限不足或被占用 | 实际设备路径、[权限](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/getting-started.zh.md#identify-serial-ports)、其他串口程序 |
 | RViz 模型不显示或姿态错误 | `robot_description`、TF、固定坐标系和 `/joint_states` 来源 |
 | 规划失败 | 目标可达性、朝向、当前状态、关节限位和规划场景碰撞 |
 | 规划成功但实物不动 | 驱动日志、反馈、动作名称与控制器连接；夹爪另查前述真机启动覆盖配置 |
@@ -375,7 +377,7 @@ ros2 run arm_moveit_write topic_publisher
 export QT_AUTO_SCREEN_SCALE_FACTOR=0
 ```
 
-按[排障指南](../docs/troubleshooting.md)提供系统、ROS 版本、仓库提交号、启动命令及完整错误。构建问题应附上第一个失败包及其错误；运动问题还应注明当前模式与硬件版本。
+按[排障指南](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/troubleshooting.md)提供系统、ROS 版本、仓库提交号、启动命令及完整错误。构建问题应附上第一个失败包及其错误；运动问题还应注明当前模式与硬件版本。
 
 <a id="workspace"></a>
 <a id="page-section-6"></a>
@@ -384,16 +386,16 @@ export QT_AUTO_SCREEN_SCALE_FACTOR=0
 
 | 资源 | 用途 |
 | --- | --- |
-| [robo_driver](src/robo_driver/robo_driver/robo_driver.py)／[robo_interfaces](src/robo_interfaces/) | 串口通信、关节映射与自定义消息 |
-| [stararm102_description](src/stararm102_description/) | URDF 与几何模型 |
-| [stararm102_controller](src/stararm102_controller/) | 将动作接口桥接为舵机指令 |
-| [stararm102_moveit_config](src/stararm102_moveit_config/) | MoveIt 启动与配置 |
-| [stararm102_gazebo](src/stararm102_gazebo/) | Gazebo Classic 模型与启动文件 |
-| [ros2_bag_recorder](src/ros2_bag_recorder/) | 将反馈转换为可回放的指令轨迹 |
-| [arm_moveit_read](src/arm_moveit_read/)／[arm_moveit_write](src/arm_moveit_write/)／[arm_read_pose](src/arm_read_pose/) | 位姿示例 |
-| [SRDF](src/stararm102_moveit_config/config/stararm102_description.srdf) | 规划组、命名状态和碰撞排除配置 |
-| [joint_limits.yaml](src/stararm102_moveit_config/config/joint_limits.yaml)／[kinematics.yaml](src/stararm102_moveit_config/config/kinematics.yaml) | 规划限位和逆运动学求解器 |
-| [moveit_controllers.yaml](src/stararm102_moveit_config/config/moveit_controllers.yaml) | MoveIt 动作端点配置 |
-| [ros2_controllers.yaml](src/stararm102_moveit_config/config/ros2_controllers.yaml) | 模拟硬件使用的 ros2_control 控制器 |
+| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py)／[stararm_interfaces](stararm_interfaces/) | 串口通信、关节映射与自定义消息 |
+| [stararm_description](stararm_description/) | URDF 与几何模型 |
+| [stararm_controller](stararm_controller/) | 将动作接口桥接为舵机指令 |
+| [stararm_moveit_config](stararm_moveit_config/) | MoveIt 启动与配置 |
+| [stararm_gazebo](stararm_gazebo/) | Gazebo Classic 模型与启动文件 |
+| [stararm_bag_recorder](stararm_bag_recorder/) | 将反馈转换为可回放的指令轨迹 |
+| [stararm_moveit_read](stararm_moveit_read/)／[stararm_moveit_write](stararm_moveit_write/)／[stararm_read_pose](stararm_read_pose/) | 位姿示例 |
+| [SRDF](stararm_moveit_config/config/stararm102_description.srdf) | 规划组、命名状态和碰撞排除配置 |
+| [joint_limits.yaml](stararm_moveit_config/config/joint_limits.yaml)／[kinematics.yaml](stararm_moveit_config/config/kinematics.yaml) | 规划限位和逆运动学求解器 |
+| [moveit_controllers.yaml](stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt 动作端点配置 |
+| [ros2_controllers.yaml](stararm_moveit_config/config/ros2_controllers.yaml) | 模拟硬件使用的 ros2_control 控制器 |
 
 修改源码或安装后的配置文件时，需重新构建并加载工作区。每次实机测试应记录所用配置。

@@ -1,6 +1,6 @@
 # Star Arm 102 with ROS 2 Humble
 
-[← Home](../README.md)　|　<sub>**English** / [简体中文](README.zh.md)</sub>
+[← Home](https://github.com/servodevelop/Star-Arm-102/blob/main/README.md)　|　<sub>**English** / [简体中文](README.zh.md)</sub>
 
 Plan motion with MoveIt 2, test in Gazebo, or record and replay a hand-guided trajectory. Install the workspace once, then choose the workflow you need.
 
@@ -11,7 +11,7 @@ Plan motion with MoveIt 2, test in Gazebo, or record and replay a hand-guided tr
 | Test motion in a physics simulation | [Gazebo simulation](#gazebo) | No |
 | Guide the arm by hand and repeat the motion | [Teaching and replay](#teaching) | Yes |
 
-**Validation:** this draft is checked against the repository source. Ubuntu/ROS build, simulation, and physical-arm acceptance remain pending. The real-gripper launch now aligns the action interface; physical execution still needs validation as described below. See the [validation record](../docs/validation.md).
+**Validation:** this draft is checked against the repository source. Ubuntu/ROS build, simulation, and physical-arm acceptance remain pending. The real-gripper launch now aligns the action interface; physical execution still needs validation as described below. See the [validation record](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/validation.md).
 
 **Contents:**
 
@@ -29,9 +29,9 @@ Plan motion with MoveIt 2, test in Gazebo, or record and replay a hand-guided tr
 
 ## Before you start
 
-Use **Ubuntu 22.04 + ROS 2 Humble**. Physical-arm instructions target **102-FL**; this guide does not establish ROS support for LD/HD. Virtual planning and Gazebo do not require a powered arm. Python teleoperation and the [LeRobot workflow](../lerobot/README.md) do not require ROS.
+Use **Ubuntu 22.04 + ROS 2 Humble**. Physical-arm instructions target **102-FL**; this guide does not establish ROS support for LD/HD. Virtual planning and Gazebo do not require a powered arm. Python teleoperation and the [LeRobot workflow](https://github.com/servodevelop/Star-Arm-102/blob/main/lerobot/README.md) do not require ROS.
 
-For physical use, complete [power, USB wiring and communication checks](../docs/getting-started.md#connect). DIY builds or replaced servos need [hardware zero calibration and PID configuration](../docs/diy-assembly/README.md) first. This page assumes that setup is complete.
+For physical use, complete [power, USB wiring and communication checks](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/getting-started.md#connect). DIY builds or replaced servos need [hardware zero calibration and PID configuration](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/diy-assembly/README.md) first. This page assumes that setup is complete.
 
 | Component | Role |
 | --- | --- |
@@ -55,33 +55,36 @@ source /opt/ros/humble/setup.bash
 sudo apt update
 sudo apt install ros-humble-moveit ros-humble-ros2-control ros-humble-ros2-controllers ros-humble-xacro python3-colcon-common-extensions python3-rosdep python3-pip python3-serial
 python3 -m pip install --user fashionstar-uart-sdk==1.3.12
-git clone https://github.com/servodevelop/Star-Arm-102.git
-cd Star-Arm-102/ros2-humble
+cd /path/to/colcon_ws
 ```
 
-If the repository is already cloned, enter its `ros2-humble` directory instead of cloning again. Run `sudo rosdep init` once only if rosdep has not been initialized, then build:
+Place this repository at `src/StarArm` in the workspace. Run `sudo rosdep init` once only if rosdep has not been initialized, then build:
 
 ```bash
 rosdep update
-rosdep install --from-paths src --ignore-src -r -y
-colcon build
+rosdep install --from-paths src/StarArm --ignore-src -r -y
+colcon build --base-paths src/StarArm
 source install/setup.bash
-ros2 pkg prefix stararm102_moveit_config
-ros2 pkg executables robo_driver
-ros2 pkg executables ros2_bag_recorder
+ros2 pkg prefix stararm_moveit_config
+ros2 pkg executables stararm_driver
+ros2 pkg executables stararm_bag_recorder
 ```
 
-**Success:** the build finishes without failed packages, the configuration package resolves to this workspace, and the executable lists contain `robo_driver driver` and `ros2_bag_recorder bag_recorder`.
+**Success:** the build finishes without failed packages, the configuration package resolves to this workspace, and the executable lists contain `stararm_driver driver` and `stararm_bag_recorder bag_recorder`.
 
 For **every new terminal**, enter the same workspace and load both environments. Replace the example path with your actual checkout path:
 
 ```bash
-cd /path/to/Star-Arm-102/ros2-humble
+cd /path/to/colcon_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ```
 
 Gazebo-specific dependencies are listed in the [Gazebo section](#gazebo).
+
+The packages use the `stararm_` prefix. Renaming `robo_interfaces` to
+`stararm_interfaces` changes ROS message type names; old recordings and external
+nodes using `robo_interfaces` are not directly compatible with the new types.
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -97,7 +100,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 launch stararm102_moveit_config demo.launch.py
+ros2 launch stararm_moveit_config demo.launch.py
 ```
 
 1. Wait for the model and MotionPlanning panel in RViz. Check that the fixed frame is `world`.
@@ -109,7 +112,7 @@ ros2 launch stararm102_moveit_config demo.launch.py
 The demo should look like this in RViz:
 
 <p align="center">
-  <img src="media/virtual-arm-demo.png" alt="MoveIt virtual arm demo in RViz" width="720"><br>
+  <img src="docs/virtual-arm-demo.png" alt="MoveIt virtual arm demo in RViz" width="720"><br>
   <em>Virtual arm demo in RViz</em>
 </p>
 
@@ -124,11 +127,11 @@ The demo should look like this in RViz:
 
 **Goal:** plan a small arm movement and execute it on a 102-FL. Complete the virtual-arm exercise first.
 
-Before startup, check the [joint and servo ID mapping](../docs/specifications.md#joint-ids-and-names): `joint1`–`joint6` map to IDs 0–5, and `joint7_left` maps to gripper ID 6. The number in a joint name is not its bus ID.
+Before startup, check the [joint and servo ID mapping](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/specifications.md#joint-ids-and-names): `joint1`–`joint6` map to IDs 0–5, and `joint7_left` maps to gripper ID 6. The number in a joint name is not its bus ID.
 
 ### Configure the port and start the driver
 
-In [robo_driver.py](src/robo_driver/robo_driver/robo_driver.py), set `SERVO_PORT_NAME` to the actual FL port; the current default is `/dev/ttyUSB0` at `1000000` baud. The port is a source constant, not a supported launch argument. Rebuild and source the workspace after editing.
+In [stararm_driver.py](stararm_driver/stararm_driver/stararm_driver.py), set `SERVO_PORT_NAME` to the actual FL port; the current default is `/dev/ttyUSB0` at `1000000` baud. The port is a source constant, not a supported launch argument. Rebuild and source the workspace after editing.
 
 **Startup moves the arm:** the driver resets multi-turn counts and, with the default `lock=enable`, sends initial joint targets. Secure the base and confirm the hardware reference pose before connecting. Support the arm during torque release and keep servo power control accessible. `Ctrl+C` does not guarantee a hardware stop or torque release.
 
@@ -141,7 +144,7 @@ source install/setup.bash
 Terminal 1 — driver and trajectory bridge:
 
 ```bash
-ros2 launch stararm102_moveit_config driver.launch.py
+ros2 launch stararm_moveit_config driver.launch.py
 ```
 
 Terminal 2 — load the environment, then check feedback and open MoveIt:
@@ -149,14 +152,14 @@ Terminal 2 — load the environment, then check feedback and open MoveIt:
 ```bash
 ros2 topic echo /joint_states --once
 ros2 action list -t
-ros2 launch stararm102_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_moveit_config actual_robot_demo.launch.py
 ```
 
 ### Plan and check the result
 
 Confirm that `joint1`–`joint6` and `joint7_left` have feedback and that RViz matches the physical pose. Select `arm`, plan a small reachable movement, review the path, then execute. Check direction and actual motion before attempting a larger move.
 
-**Real-gripper interface:** the shared [MoveIt configuration](src/stararm102_moveit_config/config/moveit_controllers.yaml) uses `FollowJointTrajectory` for simulation. The [real-arm launch](src/stararm102_moveit_config/launch/move_group_rviz.launch.py) overrides the hand controller to `GripperCommand`, `action_ns=gripper_cmd`, and `command_joint=joint7_left`, matching the [real bridge](src/stararm102_controller/stararm102_controller/stararm102_controller.py) at `/hand_controller/gripper_cmd`. This resolves the configuration mismatch in source; gripper direction, range, and execution still require a bench test. A successful virtual test does not establish physical acceptance.
+**Real-gripper interface:** the shared [MoveIt configuration](stararm_moveit_config/config/moveit_controllers.yaml) uses `FollowJointTrajectory` for simulation. The [real-arm launch](stararm_moveit_config/launch/move_group_rviz.launch.py) overrides the hand controller to `GripperCommand`, `action_ns=gripper_cmd`, and `command_joint=joint7_left`, matching the [real bridge](stararm_controller/stararm_controller/stararm_controller.py) at `/hand_controller/gripper_cmd`. This resolves the configuration mismatch in source; gripper direction, range, and execution still require a bench test. A successful virtual test does not establish physical acceptance.
 
 **Success:** feedback matches the real pose and the arm executes the reviewed small trajectory in the intended direction. Real gripper acceptance is a separate pending check.
 
@@ -183,7 +186,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 launch stararm102_moveit_config gazebo_demo.launch.py
+ros2 launch stararm_moveit_config gazebo_demo.launch.py
 ```
 
 This single launch already includes Gazebo, robot spawning, controllers, MoveIt and RViz. **Do not also launch `stararm102_gazebo.launch.py` in another terminal.** The standalone Gazebo launch is an alternative for inspecting simulation alone.
@@ -214,17 +217,17 @@ This single launch already includes Gazebo, robot spawning, controllers, MoveIt 
 The running demo should look like these screenshots:
 
 <p align="center">
-  <img src="media/virtual-arm-demo-1.png" alt="MoveIt virtual arm demo in RViz" width="720"><br>
+  <img src="docs/virtual-arm-demo-1.png" alt="MoveIt virtual arm demo in RViz" width="720"><br>
   <em>Virtual arm demo in RViz</em>
 </p>
 
 <p align="center">
-  <img src="media/gazebo-demo-2.png" alt="Gazebo demo view 2" width="720"><br>
+  <img src="docs/gazebo-demo-2.png" alt="Gazebo demo view 2" width="720"><br>
   <em>Gazebo demo view 2</em>
 </p>
 
 <p align="center">
-  <img src="media/gazebo-demo-3.png" alt="Gazebo demo view 3" width="720"><br>
+  <img src="docs/gazebo-demo-3.png" alt="Gazebo demo view 3" width="720"><br>
   <em>Gazebo demo view 3</em>
 </p>
 
@@ -238,7 +241,7 @@ The running demo should look like these screenshots:
 
 **Goal:** guide a 102-FL by hand, save the motion and replay it. This is torque-unlocked teaching, not gravity compensation. Support the arm throughout; do not force the joints.
 
-The recorder converts `/joint_states` into `robo_interfaces/msg/SetAngle` commands and stores them in a ROS bag on `set_angle_topic`. It does not record a LeRobot image/action dataset or train a policy. Replay repeats commands and does not adapt to moved objects or re-plan around obstacles.
+The recorder converts `/joint_states` into `stararm_interfaces/msg/SetAngle` commands and stores them in a ROS bag on `set_angle_topic`. It does not record a LeRobot image/action dataset or train a policy. Replay repeats commands and does not adapt to moved objects or re-plan around obstacles.
 
 ### Unlock and record
 
@@ -251,7 +254,7 @@ source install/setup.bash
 ```
 
 ```bash
-ros2 run robo_driver driver --ros-args -p lock:=disable
+ros2 run stararm_driver driver --ros-args -p lock:=disable
 ```
 
 `lock=disable` skips the initial position command and releases torque, but startup still resets multi-turn counts. It does not block incoming motion commands: keep other publishers stopped.
@@ -260,7 +263,7 @@ Terminal 2 — confirm live feedback and start a new recording path, relative to
 
 ```bash
 ros2 topic echo /joint_states --once
-ros2 run ros2_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teaching-001
+ros2 run stararm_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teaching-001
 ```
 
 Press **Enter** to start. Slowly guide a short, unobstructed motion and include the gripper only if its mapping has been checked. Press **Enter** again to stop and wait for the saved-message count. Note the start pose, object placement, hardware setup and repository version with the recording.
@@ -273,7 +276,7 @@ Stop the teaching driver while supporting the arm, then inspect the saved bag:
 ros2 bag info ./bag/fl-teaching-001
 ```
 
-**Recording success:** the bag contains `set_angle_topic` with type `robo_interfaces/msg/SetAngle`, a nonzero message count and a duration consistent with your demonstration. This confirms saved commands, not their physical correctness. Keep the entire bag directory and use a new name for the next recording.
+**Recording success:** the bag contains `set_angle_topic` with type `stararm_interfaces/msg/SetAngle`, a nonzero message count and a duration consistent with your demonstration. This confirms saved commands, not their physical correctness. Keep the entire bag directory and use a new name for the next recording.
 
 ### Replay on the arm
 
@@ -282,7 +285,7 @@ Restore the matching reference pose before reconnecting, then prepare the record
 Terminal 1 — normal driver:
 
 ```bash
-ros2 run robo_driver driver
+ros2 run stararm_driver driver
 ```
 
 Terminal 2 — replay once after the startup motion has finished:
@@ -313,7 +316,7 @@ ros2 topic echo /joint_states --once
 With MoveIt running, start the pose reader in another terminal:
 
 ```bash
-ros2 launch stararm102_moveit_config arm_moveit_read.launch.py
+ros2 launch stararm_moveit_config arm_moveit_read.launch.py
 ```
 
 In a further sourced terminal, inspect its pose output:
@@ -324,14 +327,14 @@ ros2 topic echo /real_position_orientation --once
 
 ### Publish a reviewed target sequence
 
-Inspect [topic_publisher.cpp](src/arm_moveit_write/src/topic_publisher.cpp). It cycles through hard-coded pose and gripper targets every six seconds; it is not a one-shot example. Adjust targets to the task, rebuild, then start the read/write nodes and publisher in separate terminals:
+Inspect [topic_publisher.cpp](stararm_moveit_write/src/topic_publisher.cpp). It cycles through hard-coded pose and gripper targets every six seconds; it is not a one-shot example. Adjust targets to the task, rebuild, then start the read/write nodes and publisher in separate terminals:
 
 ```bash
-ros2 launch stararm102_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_moveit_config moveit_write_read.launch.py
 ```
 
 ```bash
-ros2 run arm_moveit_write topic_publisher
+ros2 run stararm_moveit_write topic_publisher
 ```
 
 Use either the standalone pose reader or the combined read/write launch, not both. Check the [real-gripper interface and pending validation](#real-arm) before using gripper commands on hardware.
@@ -345,12 +348,12 @@ These names describe the current code under its default namespace. Inspect the r
 | Interface | Type | Meaning |
 | --- | --- | --- |
 | `/joint_states` | `sensor_msgs/msg/JointState` | Joint feedback; revolute positions in radians |
-| `/set_angle_topic` | `robo_interfaces/msg/SetAngle` | Low-level servo targets; degrees and time in milliseconds |
+| `/set_angle_topic` | `stararm_interfaces/msg/SetAngle` | Low-level servo targets; degrees and time in milliseconds |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | Real arm trajectory bridge |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | Real bridge endpoint; selected by the real-arm launch override |
-| `/real_position_orientation` | `robo_interfaces/msg/PositionOrientation` | Pose-reader output; position and quaternion |
-| `/position_orientation_topic` | `robo_interfaces/msg/PositionOrientation` | Target for the pose-write example |
-| `/gripper_command_topic` | `robo_interfaces/msg/GripperCommand` | `open` / `close` target for the pose-write example |
+| `/real_position_orientation` | `stararm_interfaces/msg/PositionOrientation` | Pose-reader output; position and quaternion |
+| `/position_orientation_topic` | `stararm_interfaces/msg/PositionOrientation` | Target for the pose-write example |
+| `/gripper_command_topic` | `stararm_interfaces/msg/GripperCommand` | `open` / `close` target for the pose-write example |
 
 `set_angle_topic` directly reaches the driver; it does not pass through MoveIt collision planning. Do not infer gravity compensation, an emergency-stop service, or multi-arm support from another robot's API.
 
@@ -361,7 +364,7 @@ These names describe the current code under its default namespace. Inspect the r
 | Symptom | Check first |
 | --- | --- |
 | Package or command not found | Build result, working directory and both environment setup files |
-| Serial port missing, denied or busy | Actual device path, [permissions](../docs/getting-started.md#identify-serial-ports), other serial programs |
+| Serial port missing, denied or busy | Actual device path, [permissions](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/getting-started.md#identify-serial-ports), other serial programs |
 | RViz model missing or pose incorrect | `robot_description`, TF, fixed frame and the source of `/joint_states` |
 | Plan fails | Reachable target, orientation, current state, joint limits and planning-scene collisions |
 | Plan succeeds but the real arm does not move | Driver logs, feedback, action names and controller connection; for the gripper, check the real-arm launch override above |
@@ -375,7 +378,7 @@ These names describe the current code under its default namespace. Inspect the r
 export QT_AUTO_SCREEN_SCALE_FACTOR=0
 ```
 
-Report your OS, ROS distribution, repository commit, launch commands and complete error using the [troubleshooting guide](../docs/troubleshooting.md). For a build failure, include the first failed package and its error; for motion problems, include the active mode and hardware revision.
+Report your OS, ROS distribution, repository commit, launch commands and complete error using the [troubleshooting guide](https://github.com/servodevelop/Star-Arm-102/blob/main/docs/troubleshooting.md). For a build failure, include the first failed package and its error; for motion problems, include the active mode and hardware revision.
 
 <a id="workspace"></a>
 <a id="page-section-6"></a>
@@ -384,16 +387,16 @@ Report your OS, ROS distribution, repository commit, launch commands and complet
 
 | Resource | Purpose |
 | --- | --- |
-| [robo_driver](src/robo_driver/robo_driver/robo_driver.py) / [robo_interfaces](src/robo_interfaces/) | Serial communication, joint mapping and custom messages |
-| [stararm102_description](src/stararm102_description/) | URDF and geometry |
-| [stararm102_controller](src/stararm102_controller/) | Bridge from actions to servo commands |
-| [stararm102_moveit_config](src/stararm102_moveit_config/) | MoveIt launches and configuration |
-| [stararm102_gazebo](src/stararm102_gazebo/) | Gazebo Classic models and launches |
-| [ros2_bag_recorder](src/ros2_bag_recorder/) | Convert feedback to recorded command trajectories |
-| [arm_moveit_read](src/arm_moveit_read/) / [arm_moveit_write](src/arm_moveit_write/) / [arm_read_pose](src/arm_read_pose/) | Pose examples |
-| [SRDF](src/stararm102_moveit_config/config/stararm102_description.srdf) | Planning groups, named states and collision exclusions |
-| [joint_limits.yaml](src/stararm102_moveit_config/config/joint_limits.yaml) / [kinematics.yaml](src/stararm102_moveit_config/config/kinematics.yaml) | Planning limits and inverse-kinematics solver |
-| [moveit_controllers.yaml](src/stararm102_moveit_config/config/moveit_controllers.yaml) | MoveIt action endpoint configuration |
-| [ros2_controllers.yaml](src/stararm102_moveit_config/config/ros2_controllers.yaml) | ros2_control controllers for the mock setup |
+| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py) / [stararm_interfaces](stararm_interfaces/) | Serial communication, joint mapping and custom messages |
+| [stararm_description](stararm_description/) | URDF and geometry |
+| [stararm_controller](stararm_controller/) | Bridge from actions to servo commands |
+| [stararm_moveit_config](stararm_moveit_config/) | MoveIt launches and configuration |
+| [stararm_gazebo](stararm_gazebo/) | Gazebo Classic models and launches |
+| [stararm_bag_recorder](stararm_bag_recorder/) | Convert feedback to recorded command trajectories |
+| [stararm_moveit_read](stararm_moveit_read/) / [stararm_moveit_write](stararm_moveit_write/) / [stararm_read_pose](stararm_read_pose/) | Pose examples |
+| [SRDF](stararm_moveit_config/config/stararm102_description.srdf) | Planning groups, named states and collision exclusions |
+| [joint_limits.yaml](stararm_moveit_config/config/joint_limits.yaml) / [kinematics.yaml](stararm_moveit_config/config/kinematics.yaml) | Planning limits and inverse-kinematics solver |
+| [moveit_controllers.yaml](stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt action endpoint configuration |
+| [ros2_controllers.yaml](stararm_moveit_config/config/ros2_controllers.yaml) | ros2_control controllers for the mock setup |
 
 Rebuild after changing source or installed configuration, then load the workspace again. Record the configuration used with each hardware test.

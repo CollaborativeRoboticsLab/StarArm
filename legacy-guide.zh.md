@@ -80,16 +80,16 @@ source ~/.bashrc
 
 | 功能包 | 说明 |
 |--------|------|
-| `robo_driver` | 机械臂硬件驱动节点，负责与舵机通信 |
-| `stararm102_description` | 机械臂URDF模型描述文件 |
-| `stararm102_gazebo` | Gazebo仿真环境配置 |
-| `stararm102_moveit_config` | MoveIt2运动规划配置 |
-| `stararm102_controller` | 机械臂控制器节点 |
-| `arm_moveit_read` | 位姿读取节点示例 |
-| `arm_moveit_write` | 位姿写入节点示例 |
-| `arm_read_pose` | 实时位姿读取节点 |
-| `ros2_bag_recorder` | 示教轨迹录制与重播 |
-| `robo_interfaces` | 自定义ROS2接口定义 |
+| `stararm_driver` | 机械臂硬件驱动节点，负责与舵机通信 |
+| `stararm_description` | 机械臂URDF模型描述文件 |
+| `stararm_gazebo` | Gazebo仿真环境配置 |
+| `stararm_moveit_config` | MoveIt2运动规划配置 |
+| `stararm_controller` | 机械臂控制器节点 |
+| `stararm_moveit_read` | 位姿读取节点示例 |
+| `stararm_moveit_write` | 位姿写入节点示例 |
+| `stararm_read_pose` | 实时位姿读取节点 |
+| `stararm_bag_recorder` | 示教轨迹录制与重播 |
+| `stararm_interfaces` | 自定义ROS2接口定义 |
 
 ---
 
@@ -102,7 +102,7 @@ source ~/.bashrc
 **启动命令：**
 
 ```bash
-ros2 launch stararm102_moveit_config demo.launch.py
+ros2 launch stararm_moveit_config demo.launch.py
 ```
 
 启动后，您可以在 RViz2 界面中：
@@ -126,7 +126,7 @@ ros2 launch stararm102_moveit_config demo.launch.py
 > The arm will move to zero position after starting the driver. Ensure there are no obstacles nearby.
 
 ```bash
-ros2 launch stararm102_moveit_config driver.launch.py
+ros2 launch stararm_moveit_config driver.launch.py
 ```
 
 > [!TIP]
@@ -142,7 +142,7 @@ ros2 launch stararm102_moveit_config driver.launch.py
 **：启动 MoveIt2**
 
 ```bash
-ros2 launch stararm102_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_moveit_config actual_robot_demo.launch.py
 ```
 
 ✅ 到此可实现虚拟机械臂控制真实机械臂的功能。
@@ -157,7 +157,7 @@ At this point, you can control the real robotic arm with the virtual robotic arm
 **终端 3：启动末端位姿读写示例**
 
 ```bash
-ros2 launch stararm102_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_moveit_config moveit_write_read.launch.py
 ```
 
 该示例会：
@@ -175,7 +175,7 @@ ros2 launch stararm102_moveit_config moveit_write_read.launch.py
 
 ```bash
 # 运行话题发布节点
-ros2 run arm_moveit_write topic_publisher
+ros2 run stararm_moveit_write topic_publisher
 ```
 
 该节点会持续发布目标位姿到话题，MoveIt2 接收后控制机械臂运动到目标位置。
@@ -202,7 +202,7 @@ sudo apt install -y ros-humble-gazebo-ros-pkgs ros-humble-gazebo-ros
 #### 终端 1：启动 Gazebo 图形界面
 
 ```bash
-ros2 launch stararm102_gazebo stararm102_gazebo.launch.py
+ros2 launch stararm_gazebo stararm102_gazebo.launch.py
 ```
 
 启动 Gazebo 后，您会看到 StarArm102 机械臂在仿真环境中。
@@ -210,7 +210,7 @@ ros2 launch stararm102_gazebo stararm102_gazebo.launch.py
 #### 终端 2：启动 MoveIt2 界面
 
 ```bash
-ros2 launch stararm102_moveit_config gazebo_demo.launch.py
+ros2 launch stararm_moveit_config gazebo_demo.launch.py
 ```
 
 ✅ 现在您可以在 RViz2 中进行路径规划，机械臂将在 Gazebo 仿真环境中执行运动。
@@ -228,7 +228,7 @@ ros2 launch stararm102_moveit_config gazebo_demo.launch.py
 ### 终端 1：启动手臂硬件驱动（示教模式）
 
 ```bash
-ros2 run robo_driver driver --ros-args -p lock:='disable'
+ros2 run stararm_driver driver --ros-args -p lock:='disable'
 ```
 
 > [!IMPORTANT]
@@ -240,7 +240,7 @@ ros2 run robo_driver driver --ros-args -p lock:='disable'
 按下回车开始录制，再次按下回车结束录制。通过 `dataset` 参数指定保存路径。
 
 ```bash
-ros2 run ros2_bag_recorder bag_recorder --ros-args -p dataset:=star/record-test
+ros2 run stararm_bag_recorder bag_recorder --ros-args -p dataset:=star/record-test
 ```
 
 **操作步骤：**
