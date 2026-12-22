@@ -16,9 +16,9 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "moveit/move_group_interface/move_group_interface.h"
-#include "stararm_interfaces/msg/position_orientation.hpp"
-#include "stararm_interfaces/msg/set_angle.hpp"
-#include "stararm_interfaces/msg/gripper_command.hpp"
+#include "stararm_msgs/msg/position_orientation.hpp"
+#include "stararm_msgs/msg/set_angle.hpp"
+#include "stararm_msgs/msg/gripper_command.hpp"
 #include "geometry_msgs/msg/pose.hpp"
 
 using moveit::planning_interface::MoveGroupInterface;
@@ -29,17 +29,17 @@ public:
   ArmMoveitControl() : Node("arm_moveit_control")
   {
     // 1. 订阅目标位姿
-    pose_sub_ = create_subscription<stararm_interfaces::msg::PositionOrientation>(
+    pose_sub_ = create_subscription<stararm_msgs::msg::PositionOrientation>(
       "position_orientation_topic", 10,
       std::bind(&ArmMoveitControl::pose_callback, this, std::placeholders::_1));
     
     // 2. 订阅夹爪命令
-    gripper_sub_ = create_subscription<stararm_interfaces::msg::GripperCommand>(
+    gripper_sub_ = create_subscription<stararm_msgs::msg::GripperCommand>(
       "gripper_command_topic", 10,
       std::bind(&ArmMoveitControl::gripper_callback, this, std::placeholders::_1));
     
     // 3. 发布舵机角度
-    set_angle_pub_ = this->create_publisher<stararm_interfaces::msg::SetAngle>("set_angle_topic", 10);
+    set_angle_pub_ = this->create_publisher<stararm_msgs::msg::SetAngle>("set_angle_topic", 10);
     
     // 4. 启动控制线程 (MoveIt 操作都在这里进行)
     motion_thread_ = std::thread(&ArmMoveitControl::motion_loop, this);
@@ -59,9 +59,9 @@ public:
 
 private:
   // ROS 通讯组件
-  rclcpp::Subscription<stararm_interfaces::msg::PositionOrientation>::SharedPtr pose_sub_;
-  rclcpp::Subscription<stararm_interfaces::msg::GripperCommand>::SharedPtr gripper_sub_;
-  rclcpp::Publisher<stararm_interfaces::msg::SetAngle>::SharedPtr set_angle_pub_;
+  rclcpp::Subscription<stararm_msgs::msg::PositionOrientation>::SharedPtr pose_sub_;
+  rclcpp::Subscription<stararm_msgs::msg::GripperCommand>::SharedPtr gripper_sub_;
+  rclcpp::Publisher<stararm_msgs::msg::SetAngle>::SharedPtr set_angle_pub_;
   
   // MoveIt 组件 (将在独立线程初始化)
   std::shared_ptr<MoveGroupInterface> move_group_;
@@ -77,7 +77,7 @@ private:
 
   // --- 回调函数 (生产者) ---
   // 这些函数必须非常快，不能阻塞
-  void pose_callback(const stararm_interfaces::msg::PositionOrientation::SharedPtr msg)
+  void pose_callback(const stararm_msgs::msg::PositionOrientation::SharedPtr msg)
   {
     std::lock_guard<std::mutex> lock(mutex_);
     
@@ -98,7 +98,7 @@ private:
     // RCLCPP_INFO(this->get_logger(), "New target received, added to queue.");
   }
 
-  void gripper_callback(const stararm_interfaces::msg::GripperCommand::SharedPtr msg)
+  void gripper_callback(const stararm_msgs::msg::GripperCommand::SharedPtr msg)
   {
     // 夹爪控制比较简单，可以直接处理，或者也放入队列。这里简单起见直接处理。
     if (msg->command != last_gripper_state_) {
@@ -110,7 +110,7 @@ private:
 
   void control_gripper(const std::string& command)
   {
-    auto msg = stararm_interfaces::msg::SetAngle();
+    auto msg = stararm_msgs::msg::SetAngle();
     msg.servo_id = {6};
     msg.time = {1000};
 

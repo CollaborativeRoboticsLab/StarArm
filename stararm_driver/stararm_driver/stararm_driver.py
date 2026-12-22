@@ -6,8 +6,8 @@ Robot arm driver node
 """
 import rclpy
 from rclpy.node import Node
-from stararm_interfaces.srv import ReadData, WriteData
-from stararm_interfaces.msg import SetAngle
+from stararm_msgs.srv import ReadData, WriteData
+from stararm_msgs.msg import SetAngle
 import struct
 from sensor_msgs.msg import JointState
 import math

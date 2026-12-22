@@ -3,7 +3,7 @@ from rclpy.action import ActionServer, CancelResponse
 from rclpy.node import Node
 import time
 from std_msgs.msg import Float32MultiArray
-from stararm_interfaces.msg import SetAngle
+from stararm_msgs.msg import SetAngle
 from control_msgs.action import FollowJointTrajectory
 from control_msgs.action import GripperCommand
 from rclpy.callback_groups import ReentrantCallbackGroup

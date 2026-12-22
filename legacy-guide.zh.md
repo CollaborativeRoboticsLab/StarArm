@@ -89,7 +89,7 @@ source ~/.bashrc
 | `stararm_moveit_write` | 位姿写入节点示例 |
 | `stararm_read_pose` | 实时位姿读取节点 |
 | `stararm_bag_recorder` | 示教轨迹录制与重播 |
-| `stararm_interfaces` | 自定义ROS2接口定义 |
+| `stararm_msgs` | 自定义ROS2接口定义 |
 
 ---
 

@@ -1,7 +1,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rosbag2_cpp/writer.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
-#include "stararm_interfaces/msg/set_angle.hpp"
+#include "stararm_msgs/msg/set_angle.hpp"
 #include <algorithm>
 #include <string>
 #include <filesystem>
@@ -79,7 +79,7 @@ public:
     writer_->create_topic(
         {
             ROBO_SET_ANGLE_SUBSCRIBER,
-            "stararm_interfaces/msg/SetAngle",
+            "stararm_msgs/msg/SetAngle",
             "cdr",
             ""
         });
@@ -123,7 +123,7 @@ public:
 private:
   void write_joint_state_message(const sensor_msgs::msg::JointState &msg)
   {
-    auto custom_msg = std::make_unique<stararm_interfaces::msg::SetAngle>();
+    auto custom_msg = std::make_unique<stararm_msgs::msg::SetAngle>();
 
     for (size_t i = 0; i < msg.name.size(); i++)
     {

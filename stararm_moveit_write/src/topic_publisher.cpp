@@ -11,8 +11,8 @@
 #include <array>
 
 #include "rclcpp/rclcpp.hpp"
-#include "stararm_interfaces/msg/position_orientation.hpp"
-#include "stararm_interfaces/msg/gripper_command.hpp"
+#include "stararm_msgs/msg/position_orientation.hpp"
+#include "stararm_msgs/msg/gripper_command.hpp"
 
 using namespace std::chrono_literals;
 
@@ -31,9 +31,9 @@ public:
   : Node("test_pose_publisher"), current_index_(0)
   {
     // 1. 初始化发布者
-    pos_pub_ = this->create_publisher<stararm_interfaces::msg::PositionOrientation>(
+    pos_pub_ = this->create_publisher<stararm_msgs::msg::PositionOrientation>(
       "position_orientation_topic", 10);
-    gripper_pub_ = this->create_publisher<stararm_interfaces::msg::GripperCommand>(
+    gripper_pub_ = this->create_publisher<stararm_msgs::msg::GripperCommand>(
       "gripper_command_topic", 10);
 
     // 2. 初始化测试数据 (在此处轻松添加更多点位)
@@ -67,7 +67,7 @@ private:
     const auto& target = targets_[current_index_];
 
     // 发布位姿
-    auto pos_msg = stararm_interfaces::msg::PositionOrientation();
+    auto pos_msg = stararm_msgs::msg::PositionOrientation();
     pos_msg.position_x = target.pos[0];
     pos_msg.position_y = target.pos[1];
     pos_msg.position_z = target.pos[2];
@@ -78,7 +78,7 @@ private:
     pos_pub_->publish(pos_msg);
 
     // 发布夹爪
-    auto gripper_msg = stararm_interfaces::msg::GripperCommand();
+    auto gripper_msg = stararm_msgs::msg::GripperCommand();
     gripper_msg.command = target.gripper;
     gripper_pub_->publish(gripper_msg);
 
@@ -91,8 +91,8 @@ private:
     current_index_ = (current_index_ + 1) % targets_.size();
   }
 
-  rclcpp::Publisher<stararm_interfaces::msg::PositionOrientation>::SharedPtr pos_pub_;
-  rclcpp::Publisher<stararm_interfaces::msg::GripperCommand>::SharedPtr gripper_pub_;
+  rclcpp::Publisher<stararm_msgs::msg::PositionOrientation>::SharedPtr pos_pub_;
+  rclcpp::Publisher<stararm_msgs::msg::GripperCommand>::SharedPtr gripper_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
   
   std::vector<TestTarget> targets_;

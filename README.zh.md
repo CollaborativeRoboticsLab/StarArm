@@ -82,8 +82,8 @@ source install/setup.bash
 
 Gazebo 所需的额外依赖见 [Gazebo 章节](#gazebo)。
 
-功能包使用 `stararm_` 前缀。`robo_interfaces` 更名为
-`stararm_interfaces` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
+功能包使用 `stararm_` 前缀。`robo_interfaces`（或 `stararm_interfaces`）更名为
+`stararm_msgs` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -240,7 +240,7 @@ ros2 launch stararm_moveit_config gazebo_demo.launch.py
 
 **目标：** 手动拖动 102-FL，保存动作，再让机械臂回放。这是释放扭矩后的示教，不是重力补偿。全程托住机械臂，不要强行推动关节。
 
-录制器将 `/joint_states` 转换为 `stararm_interfaces/msg/SetAngle` 指令，并按 `set_angle_topic` 存入 ROS bag。它不会录制 LeRobot 所需的图像／动作数据集，也不会训练策略。回放只是重复指令，不会适应物体位置变化或重新规划避障。
+录制器将 `/joint_states` 转换为 `stararm_msgs/msg/SetAngle` 指令，并按 `set_angle_topic` 存入 ROS bag。它不会录制 LeRobot 所需的图像／动作数据集，也不会训练策略。回放只是重复指令，不会适应物体位置变化或重新规划避障。
 
 ### 解锁并录制
 
@@ -275,7 +275,7 @@ ros2 run stararm_bag_recorder bag_recorder --ros-args -p dataset:=bag/fl-teachin
 ros2 bag info ./bag/fl-teaching-001
 ```
 
-**录制成功标志：** bag 中包含类型为 `stararm_interfaces/msg/SetAngle` 的 `set_angle_topic`，消息数量大于零，时长与示范相符。这只能确认指令已保存，不能证明运动正确。保留整个 bag 目录，下次录制换一个新名称。
+**录制成功标志：** bag 中包含类型为 `stararm_msgs/msg/SetAngle` 的 `set_angle_topic`，消息数量大于零，时长与示范相符。这只能确认指令已保存，不能证明运动正确。保留整个 bag 目录，下次录制换一个新名称。
 
 ### 在实物上回放
 
@@ -347,12 +347,12 @@ ros2 run stararm_moveit_write topic_publisher
 | 接口 | 类型 | 含义 |
 | --- | --- | --- |
 | `/joint_states` | `sensor_msgs/msg/JointState` | 关节反馈；转动关节位置单位为弧度 |
-| `/set_angle_topic` | `stararm_interfaces/msg/SetAngle` | 底层舵机目标；角度单位为度，时间单位为毫秒 |
+| `/set_angle_topic` | `stararm_msgs/msg/SetAngle` | 底层舵机目标；角度单位为度，时间单位为毫秒 |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | 真机手臂轨迹桥接 |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | 实物桥接端点；由真机启动文件的覆盖配置选用 |
-| `/real_position_orientation` | `stararm_interfaces/msg/PositionOrientation` | 位姿读取输出；位置与四元数 |
-| `/position_orientation_topic` | `stararm_interfaces/msg/PositionOrientation` | 位姿写入示例的目标输入 |
-| `/gripper_command_topic` | `stararm_interfaces/msg/GripperCommand` | 位姿写入示例的 `open`／`close` 目标 |
+| `/real_position_orientation` | `stararm_msgs/msg/PositionOrientation` | 位姿读取输出；位置与四元数 |
+| `/position_orientation_topic` | `stararm_msgs/msg/PositionOrientation` | 位姿写入示例的目标输入 |
+| `/gripper_command_topic` | `stararm_msgs/msg/GripperCommand` | 位姿写入示例的 `open`／`close` 目标 |
 
 `set_angle_topic` 直接到达驱动，不经过 MoveIt 碰撞规划。不能根据其他机械臂的 API 推断本仓库具备重力补偿、急停服务或多臂支持。
 
@@ -386,7 +386,7 @@ export QT_AUTO_SCREEN_SCALE_FACTOR=0
 
 | 资源 | 用途 |
 | --- | --- |
-| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py)／[stararm_interfaces](stararm_interfaces/) | 串口通信、关节映射与自定义消息 |
+| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py)／[stararm_msgs](stararm_msgs/) | 串口通信、关节映射与自定义消息 |
 | [stararm_description](stararm_description/) | URDF 与几何模型 |
 | [stararm_controller](stararm_controller/) | 将动作接口桥接为舵机指令 |
 | [stararm_moveit_config](stararm_moveit_config/) | MoveIt 启动与配置 |

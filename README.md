@@ -82,9 +82,9 @@ source install/setup.bash
 
 Gazebo-specific dependencies are listed in the [Gazebo section](#gazebo).
 
-The packages use the `stararm_` prefix. Renaming `robo_interfaces` to
-`stararm_interfaces` changes ROS message type names; old recordings and external
-nodes using `robo_interfaces` are not directly compatible with the new types.
+The packages use the `stararm_` prefix. Renaming `robo_interfaces` (or
+`stararm_interfaces`) to `stararm_msgs` changes ROS message type names; old
+recordings and external nodes using either previous name are not directly compatible.
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -241,7 +241,7 @@ The running demo should look like these screenshots:
 
 **Goal:** guide a 102-FL by hand, save the motion and replay it. This is torque-unlocked teaching, not gravity compensation. Support the arm throughout; do not force the joints.
 
-The recorder converts `/joint_states` into `stararm_interfaces/msg/SetAngle` commands and stores them in a ROS bag on `set_angle_topic`. It does not record a LeRobot image/action dataset or train a policy. Replay repeats commands and does not adapt to moved objects or re-plan around obstacles.
+The recorder converts `/joint_states` into `stararm_msgs/msg/SetAngle` commands and stores them in a ROS bag on `set_angle_topic`. It does not record a LeRobot image/action dataset or train a policy. Replay repeats commands and does not adapt to moved objects or re-plan around obstacles.
 
 ### Unlock and record
 
@@ -276,7 +276,7 @@ Stop the teaching driver while supporting the arm, then inspect the saved bag:
 ros2 bag info ./bag/fl-teaching-001
 ```
 
-**Recording success:** the bag contains `set_angle_topic` with type `stararm_interfaces/msg/SetAngle`, a nonzero message count and a duration consistent with your demonstration. This confirms saved commands, not their physical correctness. Keep the entire bag directory and use a new name for the next recording.
+**Recording success:** the bag contains `set_angle_topic` with type `stararm_msgs/msg/SetAngle`, a nonzero message count and a duration consistent with your demonstration. This confirms saved commands, not their physical correctness. Keep the entire bag directory and use a new name for the next recording.
 
 ### Replay on the arm
 
@@ -348,12 +348,12 @@ These names describe the current code under its default namespace. Inspect the r
 | Interface | Type | Meaning |
 | --- | --- | --- |
 | `/joint_states` | `sensor_msgs/msg/JointState` | Joint feedback; revolute positions in radians |
-| `/set_angle_topic` | `stararm_interfaces/msg/SetAngle` | Low-level servo targets; degrees and time in milliseconds |
+| `/set_angle_topic` | `stararm_msgs/msg/SetAngle` | Low-level servo targets; degrees and time in milliseconds |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | Real arm trajectory bridge |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | Real bridge endpoint; selected by the real-arm launch override |
-| `/real_position_orientation` | `stararm_interfaces/msg/PositionOrientation` | Pose-reader output; position and quaternion |
-| `/position_orientation_topic` | `stararm_interfaces/msg/PositionOrientation` | Target for the pose-write example |
-| `/gripper_command_topic` | `stararm_interfaces/msg/GripperCommand` | `open` / `close` target for the pose-write example |
+| `/real_position_orientation` | `stararm_msgs/msg/PositionOrientation` | Pose-reader output; position and quaternion |
+| `/position_orientation_topic` | `stararm_msgs/msg/PositionOrientation` | Target for the pose-write example |
+| `/gripper_command_topic` | `stararm_msgs/msg/GripperCommand` | `open` / `close` target for the pose-write example |
 
 `set_angle_topic` directly reaches the driver; it does not pass through MoveIt collision planning. Do not infer gravity compensation, an emergency-stop service, or multi-arm support from another robot's API.
 
@@ -387,7 +387,7 @@ Report your OS, ROS distribution, repository commit, launch commands and complet
 
 | Resource | Purpose |
 | --- | --- |
-| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py) / [stararm_interfaces](stararm_interfaces/) | Serial communication, joint mapping and custom messages |
+| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py) / [stararm_msgs](stararm_msgs/) | Serial communication, joint mapping and custom messages |
 | [stararm_description](stararm_description/) | URDF and geometry |
 | [stararm_controller](stararm_controller/) | Bridge from actions to servo commands |
 | [stararm_moveit_config](stararm_moveit_config/) | MoveIt launches and configuration |

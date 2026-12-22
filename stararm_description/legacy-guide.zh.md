@@ -137,7 +137,7 @@ StarArm 102 机械臂有以下关节：
 2. ✅ 机器人名称已正确设置为 `stararm102`
 3. ✅ Gazebo URDF 使用 file://$(find stararm_gazebo) 路径
 4. ✅ MoveIt 配置文件已创建
-5. ⚠️ 控制器依赖于 `stararm_interfaces` 包
+5. ⚠️ 控制器依赖于 `stararm_msgs` 包
 6. ⚠️ MoveIt 的完整配置可能需要根据实际需求调整
 
 ## 后续工作

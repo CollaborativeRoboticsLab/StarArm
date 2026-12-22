@@ -10,8 +10,8 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "moveit/move_group_interface/move_group_interface.h"
-#include "stararm_interfaces/msg/position_orientation.hpp"
-#include "stararm_interfaces/msg/gripper_command.hpp"
+#include "stararm_msgs/msg/position_orientation.hpp"
+#include "stararm_msgs/msg/gripper_command.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 
 using moveit::planning_interface::MoveGroupInterface;
@@ -22,10 +22,10 @@ public:
   ArmMoveitRead() : Node("arm_moveit_read")
   {
     // 1. 初始化发布者
-    pose_publisher_ = this->create_publisher<stararm_interfaces::msg::PositionOrientation>(
+    pose_publisher_ = this->create_publisher<stararm_msgs::msg::PositionOrientation>(
       "real_position_orientation", 10);
     
-    gripper_publisher_ = this->create_publisher<stararm_interfaces::msg::GripperCommand>(
+    gripper_publisher_ = this->create_publisher<stararm_msgs::msg::GripperCommand>(
       "real_gripper_command", 10);
 
     // 2. 初始化订阅者 (Joint States)
@@ -49,8 +49,8 @@ public:
 
 private:
   // 数据成员
-  rclcpp::Publisher<stararm_interfaces::msg::PositionOrientation>::SharedPtr pose_publisher_;
-  rclcpp::Publisher<stararm_interfaces::msg::GripperCommand>::SharedPtr gripper_publisher_;
+  rclcpp::Publisher<stararm_msgs::msg::PositionOrientation>::SharedPtr pose_publisher_;
+  rclcpp::Publisher<stararm_msgs::msg::GripperCommand>::SharedPtr gripper_publisher_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_states_subscriber_;
   
   std::thread run_thread_;
@@ -67,7 +67,7 @@ private:
       // 转换逻辑保持原样
       double degrees = ((radians / 0.032) * 100) + 100;
 
-      auto gripper_msg = stararm_interfaces::msg::GripperCommand();
+      auto gripper_msg = stararm_msgs::msg::GripperCommand();
       gripper_msg.command = (degrees >= 80) ? "open" : "close";
       
       gripper_publisher_->publish(gripper_msg);
@@ -91,7 +91,7 @@ private:
         // 获取当前位姿
         auto pose_stamped = move_group_interface_->getCurrentPose();
         
-        auto message = stararm_interfaces::msg::PositionOrientation();
+        auto message = stararm_msgs::msg::PositionOrientation();
         message.position_x = pose_stamped.pose.position.x;
         message.position_y = pose_stamped.pose.position.y;
         message.position_z = pose_stamped.pose.position.z;
