@@ -80,11 +80,10 @@ source ~/.bashrc
 
 | 功能包 | 说明 |
 |--------|------|
-| `stararm_driver` | 机械臂硬件驱动节点，负责与舵机通信 |
+| `stararm_driver` | 机械臂硬件驱动和控制器节点 |
 | `stararm_description` | 机械臂URDF模型描述文件 |
 | `stararm_gazebo` | Gazebo仿真环境配置 |
 | `stararm_moveit_config` | MoveIt2运动规划配置 |
-| `stararm_controller` | 机械臂控制器节点 |
 | `stararm_moveit_read` | 位姿读取节点示例 |
 | `stararm_moveit_write` | 位姿写入节点示例 |
 | `stararm_read_pose` | 实时位姿读取节点 |

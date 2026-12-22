@@ -84,6 +84,8 @@ Gazebo 所需的额外依赖见 [Gazebo 章节](#gazebo)。
 
 功能包使用 `stararm_` 前缀。`robo_interfaces`（或 `stararm_interfaces`）更名为
 `stararm_msgs` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
+控制器可执行文件现位于 `stararm_driver`；单独启动时使用
+`ros2 run stararm_driver stararm102_controller`。
 位姿话题现使用 `geometry_msgs/msg/Pose`，替代原来的
 `stararm_msgs/msg/PositionOrientation`；外部发布者和订阅者须更新消息类型及字段名。
 
@@ -113,7 +115,7 @@ ros2 launch stararm_moveit_config demo.launch.py
 RViz 中的演示画面应与以下截图类似：
 
 <p align="center">
-  <img src="docs/virtual-arm-demo.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
+  <img src="virtual-arm-demo.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
   <em>虚拟机械臂 RViz 演示画面</em>
 </p>
 
@@ -132,7 +134,7 @@ RViz 中的演示画面应与以下截图类似：
 
 ### 配置端口并启动驱动
 
-在 [stararm_driver.py](stararm_driver/stararm_driver/stararm_driver.py) 中，将 `SERVO_PORT_NAME` 改为 FL 实际串口；当前默认 `/dev/ttyUSB0`，波特率 `1000000`。端口目前是源码常量，不能直接当作启动参数传入。修改后重新构建并加载工作区环境。
+在 [stararm_driver.py](../stararm_driver/stararm_driver/stararm_driver.py) 中，将 `SERVO_PORT_NAME` 改为 FL 实际串口；当前默认 `/dev/ttyUSB0`，波特率 `1000000`。端口目前是源码常量，不能直接当作启动参数传入。修改后重新构建并加载工作区环境。
 
 **启动会下发运动目标：** 驱动会重置多圈计数，并在默认 `lock=enable` 时发送初始关节目标。连接前固定底座、确认硬件参考姿态；释放扭矩时托住机械臂，并确保可切断舵机电源。`Ctrl+C` 不保证硬件立即停止或释放扭矩。
 
@@ -160,7 +162,7 @@ ros2 launch stararm_moveit_config actual_robot_demo.launch.py
 
 确认 `joint1`–`joint6` 和 `joint7_left` 有反馈，且 RViz 姿态与实物一致。选择 `arm`，规划一段小范围、可到达的运动，检查路径后再执行。确认方向及实际运动正确，再扩大范围。
 
-**真机夹爪接口：** 共享的 [MoveIt 配置](stararm_moveit_config/config/moveit_controllers.yaml)使用仿真所需的 `FollowJointTrajectory`。[真机启动文件](stararm_moveit_config/launch/move_group_rviz.launch.py)将夹爪控制器覆盖为 `GripperCommand`、`action_ns=gripper_cmd`、`command_joint=joint7_left`，与[实物桥接节点](stararm_controller/stararm_controller/stararm_controller.py)的 `/hand_controller/gripper_cmd` 对齐。这已在源码配置层面解决接口不一致；夹爪方向、范围和执行仍需实机测试。虚拟测试成功不代表实物验收通过。
+**真机夹爪接口：** 共享的 [MoveIt 配置](../stararm_moveit_config/config/moveit_controllers.yaml)使用仿真所需的 `FollowJointTrajectory`。[真机启动文件](../stararm_moveit_config/launch/move_group_rviz.launch.py)将夹爪控制器覆盖为 `GripperCommand`、`action_ns=gripper_cmd`、`command_joint=joint7_left`，与[实物桥接节点](../stararm_driver/stararm_driver/stararm_controller.py)的 `/hand_controller/gripper_cmd` 对齐。这已在源码配置层面解决接口不一致；夹爪方向、范围和执行仍需实机测试。虚拟测试成功不代表实物验收通过。
 
 **成功标志：** 反馈与实物姿态一致，手臂按预览轨迹小幅运动，方向符合预期。真机夹爪需单独完成后续验收。
 
@@ -218,17 +220,17 @@ ros2 launch stararm_moveit_config gazebo_demo.launch.py
 运行中的演示画面应与以下截图类似：
 
 <p align="center">
-  <img src="docs/virtual-arm-demo-1.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
+  <img src="virtual-arm-demo-1.png" alt="MoveIt 虚拟机械臂 RViz 演示画面" width="720"><br>
   <em>虚拟机械臂 RViz 演示画面</em>
 </p>
 
 <p align="center">
-  <img src="docs/gazebo-demo-2.png" alt="Gazebo 演示画面 2" width="720"><br>
+  <img src="gazebo-demo-2.png" alt="Gazebo 演示画面 2" width="720"><br>
   <em>Gazebo 演示画面 2</em>
 </p>
 
 <p align="center">
-  <img src="docs/gazebo-demo-3.png" alt="Gazebo 演示画面 3" width="720"><br>
+  <img src="gazebo-demo-3.png" alt="Gazebo 演示画面 3" width="720"><br>
   <em>Gazebo 演示画面 3</em>
 </p>
 
@@ -328,7 +330,7 @@ ros2 topic echo /real_position_orientation --once
 
 ### 发布已检查的目标序列
 
-先阅读 [topic_publisher.cpp](stararm_moveit_write/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标、重新构建后，再分别在两个终端启动读写节点和发布器：
+先阅读 [topic_publisher.cpp](../stararm_moveit_write/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标、重新构建后，再分别在两个终端启动读写节点和发布器：
 
 ```bash
 ros2 launch stararm_moveit_config moveit_write_read.launch.py
@@ -388,16 +390,16 @@ export QT_AUTO_SCREEN_SCALE_FACTOR=0
 
 | 资源 | 用途 |
 | --- | --- |
-| [stararm_driver](stararm_driver/stararm_driver/stararm_driver.py)／[stararm_msgs](stararm_msgs/) | 串口通信、关节映射与自定义消息 |
-| [stararm_description](stararm_description/) | URDF 与几何模型 |
-| [stararm_controller](stararm_controller/) | 将动作接口桥接为舵机指令 |
-| [stararm_moveit_config](stararm_moveit_config/) | MoveIt 启动与配置 |
-| [stararm_gazebo](stararm_gazebo/) | Gazebo Classic 模型与启动文件 |
-| [stararm_bag_recorder](stararm_bag_recorder/) | 将反馈转换为可回放的指令轨迹 |
-| [stararm_moveit_read](stararm_moveit_read/)／[stararm_moveit_write](stararm_moveit_write/)／[stararm_read_pose](stararm_read_pose/) | 位姿示例 |
-| [SRDF](stararm_moveit_config/config/stararm102_description.srdf) | 规划组、命名状态和碰撞排除配置 |
-| [joint_limits.yaml](stararm_moveit_config/config/joint_limits.yaml)／[kinematics.yaml](stararm_moveit_config/config/kinematics.yaml) | 规划限位和逆运动学求解器 |
-| [moveit_controllers.yaml](stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt 动作端点配置 |
-| [ros2_controllers.yaml](stararm_moveit_config/config/ros2_controllers.yaml) | 模拟硬件使用的 ros2_control 控制器 |
+| [stararm_driver](../stararm_driver/stararm_driver/stararm_driver.py)／[stararm_msgs](../stararm_msgs/) | 串口通信、关节映射与自定义消息 |
+| [stararm_description](../stararm_description/) | URDF 与几何模型 |
+| [控制器](../stararm_driver/stararm_driver/stararm_controller.py) | 将动作接口桥接为舵机指令 |
+| [stararm_moveit_config](../stararm_moveit_config/) | MoveIt 启动与配置 |
+| [stararm_gazebo](../stararm_gazebo/) | Gazebo Classic 模型与启动文件 |
+| [stararm_bag_recorder](../stararm_bag_recorder/) | 将反馈转换为可回放的指令轨迹 |
+| [stararm_moveit_read](../stararm_moveit_read/)／[stararm_moveit_write](../stararm_moveit_write/)／[stararm_read_pose](../stararm_read_pose/) | 位姿示例 |
+| [SRDF](../stararm_moveit_config/config/stararm102_description.srdf) | 规划组、命名状态和碰撞排除配置 |
+| [joint_limits.yaml](../stararm_moveit_config/config/joint_limits.yaml)／[kinematics.yaml](../stararm_moveit_config/config/kinematics.yaml) | 规划限位和逆运动学求解器 |
+| [moveit_controllers.yaml](../stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt 动作端点配置 |
+| [ros2_controllers.yaml](../stararm_moveit_config/config/ros2_controllers.yaml) | 模拟硬件使用的 ros2_control 控制器 |
 
 修改源码或安装后的配置文件时，需重新构建并加载工作区。每次实机测试应记录所用配置。

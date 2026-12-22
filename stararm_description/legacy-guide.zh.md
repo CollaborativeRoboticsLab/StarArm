@@ -19,7 +19,7 @@
   - `robo_state_publisher.launch.py` - 机器人状态发布器
 - `rviz/` - RViz 配置文件
 
-### 2. stararm_controller ✅
+### 2. stararm_driver ✅
 机械臂控制器包，提供机械臂和夹爪的动作服务器。
 
 - `stararm_controller.py` - 控制器节点
@@ -56,7 +56,7 @@ ls -l src/
 
 应该看到以下包：
 - stararm_description
-- stararm_controller
+- stararm_driver
 - stararm_moveit_config
 - stararm_gazebo
 
@@ -64,7 +64,7 @@ ls -l src/
 
 ```bash
 colcon build --packages-select stararm_description
-colcon build --packages-select stararm_controller
+colcon build --packages-select stararm_driver
 colcon build --packages-select stararm_moveit_config
 colcon build --packages-select stararm_gazebo
 source install/setup.bash
@@ -91,7 +91,7 @@ ros2 launch stararm_gazebo stararm102_gazebo.launch.py
 
 ```bash
 # 启动机械臂控制器节点
-ros2 run stararm_controller stararm_controller
+ros2 run stararm_driver stararm102_controller
 ```
 
 ### 6. 使用 MoveIt

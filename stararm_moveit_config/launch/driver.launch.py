@@ -19,7 +19,7 @@ def generate_launch_description():
                 output="screen",
             ),
             Node(
-                package="stararm_controller",
+                package="stararm_driver",
                 executable="stararm102_controller",
                 name="stararm102_controller",
                 output="screen",
