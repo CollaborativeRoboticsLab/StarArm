@@ -9,6 +9,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(stararm_msgs REQUIRED)
 
 add_executable(arm_moveit_read src/arm_moveit_read.cpp)
@@ -20,6 +21,7 @@ ament_target_dependencies(
   arm_moveit_read
   "moveit_ros_planning_interface"
   "rclcpp"
+  "geometry_msgs"
   "stararm_msgs"
 )
 include_directories(

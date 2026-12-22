@@ -85,6 +85,9 @@ Gazebo-specific dependencies are listed in the [Gazebo section](#gazebo).
 The packages use the `stararm_` prefix. Renaming `robo_interfaces` (or
 `stararm_interfaces`) to `stararm_msgs` changes ROS message type names; old
 recordings and external nodes using either previous name are not directly compatible.
+The pose topics now use `geometry_msgs/msg/Pose` instead of the former
+`stararm_msgs/msg/PositionOrientation`; external publishers and subscribers must
+update their message type and field names.
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -351,8 +354,8 @@ These names describe the current code under its default namespace. Inspect the r
 | `/set_angle_topic` | `stararm_msgs/msg/SetAngle` | Low-level servo targets; degrees and time in milliseconds |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | Real arm trajectory bridge |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | Real bridge endpoint; selected by the real-arm launch override |
-| `/real_position_orientation` | `stararm_msgs/msg/PositionOrientation` | Pose-reader output; position and quaternion |
-| `/position_orientation_topic` | `stararm_msgs/msg/PositionOrientation` | Target for the pose-write example |
+| `/real_position_orientation` | `geometry_msgs/msg/Pose` | Pose-reader output; position and quaternion |
+| `/position_orientation_topic` | `geometry_msgs/msg/Pose` | Target for the pose-write example |
 | `/gripper_command_topic` | `stararm_msgs/msg/GripperCommand` | `open` / `close` target for the pose-write example |
 
 `set_angle_topic` directly reaches the driver; it does not pass through MoveIt collision planning. Do not infer gravity compensation, an emergency-stop service, or multi-arm support from another robot's API.

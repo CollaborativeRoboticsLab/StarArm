@@ -10,7 +10,7 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "moveit/move_group_interface/move_group_interface.h"
-#include "stararm_msgs/msg/position_orientation.hpp"
+#include "geometry_msgs/msg/pose.hpp"
 #include "stararm_msgs/msg/gripper_command.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 
@@ -22,7 +22,7 @@ public:
   ArmMoveitRead() : Node("arm_moveit_read")
   {
     // 1. 初始化发布者
-    pose_publisher_ = this->create_publisher<stararm_msgs::msg::PositionOrientation>(
+    pose_publisher_ = this->create_publisher<geometry_msgs::msg::Pose>(
       "real_position_orientation", 10);
     
     gripper_publisher_ = this->create_publisher<stararm_msgs::msg::GripperCommand>(
@@ -49,7 +49,7 @@ public:
 
 private:
   // 数据成员
-  rclcpp::Publisher<stararm_msgs::msg::PositionOrientation>::SharedPtr pose_publisher_;
+  rclcpp::Publisher<geometry_msgs::msg::Pose>::SharedPtr pose_publisher_;
   rclcpp::Publisher<stararm_msgs::msg::GripperCommand>::SharedPtr gripper_publisher_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_states_subscriber_;
   
@@ -91,16 +91,7 @@ private:
         // 获取当前位姿
         auto pose_stamped = move_group_interface_->getCurrentPose();
         
-        auto message = stararm_msgs::msg::PositionOrientation();
-        message.position_x = pose_stamped.pose.position.x;
-        message.position_y = pose_stamped.pose.position.y;
-        message.position_z = pose_stamped.pose.position.z;
-        message.orientation_x = pose_stamped.pose.orientation.x;
-        message.orientation_y = pose_stamped.pose.orientation.y;
-        message.orientation_z = pose_stamped.pose.orientation.z;
-        message.orientation_w = pose_stamped.pose.orientation.w;
-
-        pose_publisher_->publish(message);
+        pose_publisher_->publish(pose_stamped.pose);
       } catch (const std::exception &e) {
         RCLCPP_WARN(this->get_logger(), "Failed to get pose: %s", e.what());
       }

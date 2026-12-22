@@ -16,7 +16,6 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "moveit/move_group_interface/move_group_interface.h"
-#include "stararm_msgs/msg/position_orientation.hpp"
 #include "stararm_msgs/msg/set_angle.hpp"
 #include "stararm_msgs/msg/gripper_command.hpp"
 #include "geometry_msgs/msg/pose.hpp"
@@ -29,7 +28,7 @@ public:
   ArmMoveitControl() : Node("arm_moveit_control")
   {
     // 1. 订阅目标位姿
-    pose_sub_ = create_subscription<stararm_msgs::msg::PositionOrientation>(
+    pose_sub_ = create_subscription<geometry_msgs::msg::Pose>(
       "position_orientation_topic", 10,
       std::bind(&ArmMoveitControl::pose_callback, this, std::placeholders::_1));
     
@@ -59,7 +58,7 @@ public:
 
 private:
   // ROS 通讯组件
-  rclcpp::Subscription<stararm_msgs::msg::PositionOrientation>::SharedPtr pose_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::Pose>::SharedPtr pose_sub_;
   rclcpp::Subscription<stararm_msgs::msg::GripperCommand>::SharedPtr gripper_sub_;
   rclcpp::Publisher<stararm_msgs::msg::SetAngle>::SharedPtr set_angle_pub_;
   
@@ -77,18 +76,11 @@ private:
 
   // --- 回调函数 (生产者) ---
   // 这些函数必须非常快，不能阻塞
-  void pose_callback(const stararm_msgs::msg::PositionOrientation::SharedPtr msg)
+  void pose_callback(const geometry_msgs::msg::Pose::SharedPtr msg)
   {
     std::lock_guard<std::mutex> lock(mutex_);
     
-    // 转换消息到 Geometry Pose
-    latest_target_pose_.position.x = msg->position_x;
-    latest_target_pose_.position.y = msg->position_y;
-    latest_target_pose_.position.z = msg->position_z;
-    latest_target_pose_.orientation.x = msg->orientation_x;
-    latest_target_pose_.orientation.y = msg->orientation_y;
-    latest_target_pose_.orientation.z = msg->orientation_z;
-    latest_target_pose_.orientation.w = msg->orientation_w;
+    latest_target_pose_ = *msg;
     
     // 标记有新任务
     has_new_target_ = true;

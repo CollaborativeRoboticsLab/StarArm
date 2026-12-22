@@ -84,6 +84,8 @@ Gazebo 所需的额外依赖见 [Gazebo 章节](#gazebo)。
 
 功能包使用 `stararm_` 前缀。`robo_interfaces`（或 `stararm_interfaces`）更名为
 `stararm_msgs` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
+位姿话题现使用 `geometry_msgs/msg/Pose`，替代原来的
+`stararm_msgs/msg/PositionOrientation`；外部发布者和订阅者须更新消息类型及字段名。
 
 <a id="virtual-arm"></a>
 <a id="page-section-2"></a>
@@ -350,8 +352,8 @@ ros2 run stararm_moveit_write topic_publisher
 | `/set_angle_topic` | `stararm_msgs/msg/SetAngle` | 底层舵机目标；角度单位为度，时间单位为毫秒 |
 | `/arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | 真机手臂轨迹桥接 |
 | `/hand_controller/gripper_cmd` | `control_msgs/action/GripperCommand` | 实物桥接端点；由真机启动文件的覆盖配置选用 |
-| `/real_position_orientation` | `stararm_msgs/msg/PositionOrientation` | 位姿读取输出；位置与四元数 |
-| `/position_orientation_topic` | `stararm_msgs/msg/PositionOrientation` | 位姿写入示例的目标输入 |
+| `/real_position_orientation` | `geometry_msgs/msg/Pose` | 位姿读取输出；位置与四元数 |
+| `/position_orientation_topic` | `geometry_msgs/msg/Pose` | 位姿写入示例的目标输入 |
 | `/gripper_command_topic` | `stararm_msgs/msg/GripperCommand` | 位姿写入示例的 `open`／`close` 目标 |
 
 `set_angle_topic` 直接到达驱动，不经过 MoveIt 碰撞规划。不能根据其他机械臂的 API 推断本仓库具备重力补偿、急停服务或多臂支持。
