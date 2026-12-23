@@ -1,0 +1,10 @@
+rosbag2_recorder:
+  ros__parameters:
+    output: "./stararm_observations_bag"
+    leader_topic: "/stararm/leader/joint_states"
+    follower_topic: "/rebotarm/joint_states"
+    gripper_topic: "/rebotarm/gripper/state"
+    camera1_topic: "/camera/topview/image_raw"
+    camera1_label: "topview"
+    camera2_topic: "/camera/sideview/image_raw"
+    camera2_label: "sideview"

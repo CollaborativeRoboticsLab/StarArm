@@ -314,24 +314,57 @@ ros2 bag play ./bag/fl-teaching-001
 <a id="teleoperation-preview"></a>
 ### Leader–follower simulation preview
 
-With the reBotArm ROS stack installed, launch the virtual 102-LD controls and
-B601-RS preview in separate terminals:
+Launch the virtual leader controls and the Star Arm FL follower preview in
+separate terminals:
 
 ```bash
 ros2 launch stararm_ros leader_sim.launch.py
 ros2 launch stararm_ros follower_sim.launch.py use_rviz:=true
 ```
 
-The leader sliders use the existing Star Arm FL URDF as a stand-in, not a
-validated LD model, and publish `/stararm_sim/leader/joint_states`. The preview
-publishes `/stararm_sim/follower/joint_states` for the virtual B601-RS model.
-It uses an **uncalibrated identity mapping** for six joints, clamped to the RS
-simulator limits, and does not map the gripper. This is only a visualization,
-not a validated robot mapping or a physics simulation. Neither launch reads
-physical hardware or sends hardware commands.
+The leader launch opens a separate RViz window; set `use_rviz:=false` to disable
+it. The sliders use the FL URDF as a stand-in, not a validated LD model,
+and publish `/stararm_sim/leader/joint_states`. The FL follower uses the same
+model and copies joints and gripper to `/stararm_sim/follower/joint_states`,
+clamped to its URDF limits.
+
+For a B601-RS follower preview, install the reBotArm stack and instead run:
+
+```bash
+ros2 launch rebotarm_bringup follower_sim.launch.py
+```
+
+The RS preview publishes `/rebotarm_sim/follower/joint_states`. Its uncalibrated
+mapping reverses joint 2 across its range, negates joint 3, and scales the
+leader gripper to both RS fingers. Both followers can run at the same time.
+These are visualizations, not validated mappings or physics simulations. They
+do not check self-collisions or send hardware commands.
+
+To display a physical 102-LD leader in the virtual twin and drive either
+preview, install the serial SDK described above, then launch in separate
+terminals (substitute the actual serial device):
+
+```bash
+ros2 launch stararm_ros leader.launch.py enable_hardware:=true port:=/dev/ttyUSB0
+ros2 launch stararm_ros leader_sim.launch.py use_hardware_teleop:=true
+ros2 launch rebotarm_bringup follower_sim.launch.py
+```
+
+Use the Star Arm follower launch instead of the last command for an FL preview.
+The leader reader publishes `/stararm/leader/joint_states` and only reads the
+bus; it does not unlock, reset or command the leader. Its raw joint values,
+units and reference pose are **not hardware validated**. The twin relays this
+feedback to the simulation topic and disables the sliders and simulated joint
+publisher. Do not start another source on that topic. Without the twin, either
+follower preview can subscribe directly using
+`leader_topic:=/stararm/leader/joint_states`.
+
+The physical `leader.launch.py` defaults to `enable_hardware:=false`. The
+`follower.launch.py` files in `stararm_ros` and `rebotarm_bringup` are
+fail-closed placeholders: enabling them reports an error and does not connect.
 
 Actual ROS teleoperation for LD → B601-RS or Star Arm FL is not implemented.
-It requires dedicated leader reading, calibrated mappings and gripper units,
+It requires validated leader feedback, calibrated mappings and gripper units,
 continuous follower control, and tested timeout/stop behavior. The separate
 direct-Python or LeRobot workflows are unaffected.
 

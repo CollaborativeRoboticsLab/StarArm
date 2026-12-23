@@ -31,7 +31,7 @@ ament_target_dependencies(topic_publisher rclcpp geometry_msgs stararm_msgs)
 
 install(TARGETS stararm_tools_node topic_publisher
   DESTINATION lib/${PROJECT_NAME})
-install(PROGRAMS scripts/leader_follower_preview.py
+install(PROGRAMS scripts/leader_follower_preview.py scripts/leader_joint_state_relay.py
   DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)

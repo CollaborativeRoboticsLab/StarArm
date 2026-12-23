@@ -313,19 +313,45 @@ ros2 bag play ./bag/fl-teaching-001
 
 ### 主从仿真预览
 
-安装 reBotArm ROS 功能包后，在两个终端分别运行：
+在两个终端分别启动虚拟主臂与 Star Arm FL 从臂：
 
 ```bash
 ros2 launch stararm_ros leader_sim.launch.py
 ros2 launch stararm_ros follower_sim.launch.py use_rviz:=true
 ```
 
-滑块使用现有 Star Arm FL URDF 作为替代，并非经过验证的 LD 模型，发布
-`/stararm_sim/leader/joint_states`；预览节点发布
-`/stararm_sim/follower/joint_states` 用于虚拟 B601-RS 模型。六个关节使用
-**未经标定的同值映射**，并限制在 RS 仿真范围内；夹爪尚未映射。这只是可视化，
-不是经过验证的机械臂映射或物理仿真。两个启动文件均不读取实物，也不发送硬件指令。
-真实 ROS 主从控制尚未实现；需要主臂读取、标定映射、夹爪单位及超时停止验证。
+主臂启动文件还会打开独立的 RViz 窗口，可用 `use_rviz:=false` 关闭。滑块使用
+现有 Star Arm FL URDF 作为替代，并非经过验证的 LD 模型，发布
+`/stararm_sim/leader/joint_states`；FL 从臂使用相同模型，复制并限制关节和夹爪，
+发布 `/stararm_sim/follower/joint_states`。
+
+若使用 B601-RS 从臂预览，请安装 reBotArm ROS 功能包并改为运行：
+
+```bash
+ros2 launch rebotarm_bringup follower_sim.launch.py
+```
+
+RS 预览发布 `/rebotarm_sim/follower/joint_states`；未经标定的映射将关节 2
+的范围反向、关节 3 取负，并将主夹爪映射到 RS 两个夹爪。两种从臂可同时运行。
+这只是可视化，不是经过验证的机械臂映射或物理仿真，不检查自身碰撞，
+也不发送硬件指令。
+
+如需用实物 102-LD 主臂驱动虚拟模型与从臂预览，安装上述串口 SDK 后，在独立终端
+运行（将设备路径替换为实际路径）：
+
+```bash
+ros2 launch stararm_ros leader.launch.py enable_hardware:=true port:=/dev/ttyUSB0
+ros2 launch stararm_ros leader_sim.launch.py use_hardware_teleop:=true
+ros2 launch rebotarm_bringup follower_sim.launch.py
+```
+
+主臂节点只读取串口，不解锁、重置或控制舵机；原始反馈和参考姿态尚未实物验证。
+虚拟主臂会转发反馈并禁用滑块和模拟关节发布器。也可不启动虚拟主臂，直接在从臂
+预览中设置 `leader_topic:=/stararm/leader/joint_states`。
+
+主臂硬件连接默认禁用；`stararm_ros` 与 `rebotarm_bringup` 的
+`follower.launch.py` 是安全占位文件，启用时报错，不会连接实物。真实 ROS 主从控制
+尚未实现；需要反馈验证、标定映射、夹爪单位、连续控制及超时停止验证。
 
 ### 读取关节状态和末端位姿
 

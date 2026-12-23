@@ -1,0 +1,13 @@
+stararm_lerobot_recorder:
+  ros__parameters:
+    dataset_root: "./stararm_lerobot_dataset"
+    repo_id: "stararm/observations"
+    task: "Robot observation"
+    fps: 10
+    max_age_s: 2.0
+    leader_topic: "/stararm/leader/joint_states"
+    follower_topic: "/rebotarm/joint_states"
+    camera1_topic: "/camera/topview/image_raw"
+    camera1_label: "topview"
+    camera2_topic: "/camera/sideview/image_raw"
+    camera2_label: "sideview"

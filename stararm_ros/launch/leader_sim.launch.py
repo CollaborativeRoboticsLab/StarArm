@@ -1,7 +1,8 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.conditions import IfCondition, UnlessCondition
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -13,13 +14,42 @@ def generate_launch_description():
     description = ParameterValue(Command(["cat ", urdf]), value_type=str)
     common = {"namespace": "stararm_sim/leader", "output": "screen"}
     return LaunchDescription([
-        DeclareLaunchArgument("use_gui", default_value="true",
+        DeclareLaunchArgument("config", default_value=PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "config", "leader_follower.yaml"])),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "launch", "configure_leader_follower.launch.py"])),
+            launch_arguments={"config_section": "leader_sim"}.items()),
+        DeclareLaunchArgument("use_gui", default_value=LaunchConfiguration("yaml_use_gui"),
                               description="Use sliders for simulated leader joints"),
+        DeclareLaunchArgument("use_rviz", default_value=LaunchConfiguration("yaml_use_rviz"),
+                              description="Start a separate RViz window for the leader model"),
+        DeclareLaunchArgument("use_hardware_teleop",
+                              default_value=LaunchConfiguration("yaml_use_hardware_teleop"),
+                              description="Use physical leader feedback instead of simulated joints"),
         Node(package="robot_state_publisher", executable="robot_state_publisher",
              parameters=[{"robot_description": description}],
              remappings=[("/tf", "tf"), ("/tf_static", "tf_static")], **common),
         Node(package="joint_state_publisher_gui", executable="joint_state_publisher_gui",
-             condition=IfCondition(LaunchConfiguration("use_gui")), **common),
+             condition=IfCondition(PythonExpression([
+                 "'", LaunchConfiguration("use_gui"), "'.lower() in ('true', '1') and '",
+                 LaunchConfiguration("use_hardware_teleop"), "'.lower() in ('false', '0')",
+             ])), **common),
         Node(package="joint_state_publisher", executable="joint_state_publisher",
-             condition=UnlessCondition(LaunchConfiguration("use_gui")), **common),
+             condition=IfCondition(PythonExpression([
+                 "'", LaunchConfiguration("use_gui"), "'.lower() in ('false', '0') and '",
+                 LaunchConfiguration("use_hardware_teleop"), "'.lower() in ('false', '0')",
+             ])), **common),
+        Node(package="stararm_tools", executable="leader_joint_state_relay.py",
+             remappings=[("hardware_joint_states", "/stararm/leader/joint_states")],
+             condition=IfCondition(LaunchConfiguration("use_hardware_teleop")), **common),
+        Node(
+            package="rviz2", executable="rviz2",
+            arguments=["-d", PathJoinSubstitution([
+                FindPackageShare("stararm_ros"), "config", "follower.rviz"])],
+            remappings=[
+                ("/robot_description", "/stararm_sim/leader/robot_description"),
+                ("/tf", "/stararm_sim/leader/tf"),
+                ("/tf_static", "/stararm_sim/leader/tf_static"),
+            ],
+            condition=IfCondition(LaunchConfiguration("use_rviz")), **common),
     ])

@@ -1,0 +1,17 @@
+leader:
+  ros__parameters:
+    enable_hardware: false
+    port: ""
+leader_sim:
+  ros__parameters:
+    use_gui: true
+    use_rviz: true
+    use_hardware_teleop: false
+follower:
+  ros__parameters:
+    enable_hardware: false
+follower_sim:
+  ros__parameters:
+    visualize: true
+    use_rviz: true
+    leader_topic: "/stararm_sim/leader/joint_states"

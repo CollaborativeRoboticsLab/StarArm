@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a visual-only, uncalibrated B601-RS joint-state preview."""
+"""Publish a visual-only Star Arm FL follower joint-state preview."""
 
 import math
 
@@ -9,8 +9,9 @@ from sensor_msgs.msg import JointState
 
 
 JOINTS = tuple(f"joint{i}" for i in range(1, 7))
-LIMITS = ((-2.8, 2.8), (0.0, 3.14), (0.0, 3.14),
-          (-1.57, 1.57), (-1.57, 1.57), (-3.14, 3.14))
+LIMITS = ((-2.27, 2.27), (0.0, 3.14), (-3.14, 0.0),
+          (-1.57, 2.2), (-1.0471975511965976, 1.0471975511965976),
+          (-3.14, 3.14))
 
 
 class FollowerPreview(Node):
@@ -20,8 +21,8 @@ class FollowerPreview(Node):
         self.subscription = self.create_subscription(
             JointState, "leader_joint_states", self.on_joint_state, 10)
         self.get_logger().warn(
-            "Simulation preview only: identity mapping is uncalibrated; "
-            "no hardware commands are sent and the gripper is not mapped")
+            "Simulation preview only: mapping is uncalibrated and does not check collisions; "
+            "no hardware commands are sent")
 
     def on_joint_state(self, msg):
         if len(msg.name) != len(msg.position) or len(set(msg.name)) != len(msg.name):
@@ -31,6 +32,10 @@ class FollowerPreview(Node):
         if any(name not in positions or not math.isfinite(positions[name]) for name in JOINTS):
             self.get_logger().warn("Ignoring incomplete or non-finite leader joint state")
             return
+        gripper = positions.get("joint7_left")
+        if gripper is not None and not math.isfinite(gripper):
+            self.get_logger().warn("Ignoring non-finite leader gripper position")
+            return
         preview = JointState()
         preview.header.stamp = self.get_clock().now().to_msg()
         preview.name = list(JOINTS)
@@ -38,6 +43,9 @@ class FollowerPreview(Node):
             min(upper, max(lower, positions[name]))
             for name, (lower, upper) in zip(JOINTS, LIMITS)
         ]
+        if gripper is not None:
+            preview.name.append("joint7_left")
+            preview.position.append(min(1.57, max(0.0, gripper)))
         self.publisher.publish(preview)
 
 

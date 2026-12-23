@@ -22,6 +22,7 @@ setup(
     entry_points={
         "console_scripts": [
             "driver = stararm_driver.stararm_driver:main",
+            "leader_reader = stararm_driver.leader_reader:main",
             "stararm102_controller = stararm_driver.stararm_controller:main",
             # "driver4rviz = stararm_driver.rviz_driver_demo:main",
         ],
