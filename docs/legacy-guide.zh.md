@@ -84,9 +84,7 @@ source ~/.bashrc
 | `stararm_description` | 机械臂URDF模型描述文件 |
 | `stararm_gazebo` | Gazebo仿真环境配置 |
 | `stararm_moveit_config` | MoveIt2运动规划配置 |
-| `stararm_moveit_read` | 位姿读取节点示例 |
-| `stararm_moveit_write` | 位姿写入节点示例 |
-| `stararm_read_pose` | 实时位姿读取节点 |
+| `stararm_tools` | 位姿读取与运动示例 |
 | `stararm_bag_recorder` | 示教轨迹录制与重播 |
 | `stararm_msgs` | 自定义ROS2接口定义 |
 
@@ -125,7 +123,7 @@ ros2 launch stararm_moveit_config demo.launch.py
 > The arm will move to zero position after starting the driver. Ensure there are no obstacles nearby.
 
 ```bash
-ros2 launch stararm_moveit_config driver.launch.py
+ros2 launch stararm_ros driver.launch.py
 ```
 
 > [!TIP]
@@ -141,7 +139,7 @@ ros2 launch stararm_moveit_config driver.launch.py
 **：启动 MoveIt2**
 
 ```bash
-ros2 launch stararm_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_ros actual_robot_demo.launch.py
 ```
 
 ✅ 到此可实现虚拟机械臂控制真实机械臂的功能。
@@ -156,7 +154,7 @@ At this point, you can control the real robotic arm with the virtual robotic arm
 **终端 3：启动末端位姿读写示例**
 
 ```bash
-ros2 launch stararm_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_ros tools.launch.py enable_motion:=true
 ```
 
 该示例会：
@@ -174,7 +172,7 @@ ros2 launch stararm_moveit_config moveit_write_read.launch.py
 
 ```bash
 # 运行话题发布节点
-ros2 run stararm_moveit_write topic_publisher
+ros2 run stararm_tools topic_publisher
 ```
 
 该节点会持续发布目标位姿到话题，MoveIt2 接收后控制机械臂运动到目标位置。

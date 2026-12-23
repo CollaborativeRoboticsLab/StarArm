@@ -86,6 +86,9 @@ Gazebo 所需的额外依赖见 [Gazebo 章节](#gazebo)。
 `stararm_msgs` 后 ROS 消息类型名也随之改变；使用旧类型的录制数据和外部节点无法直接兼容。
 控制器可执行文件现位于 `stararm_driver`；单独启动时使用
 `ros2 run stararm_driver stararm102_controller`。
+原位姿读取及写入可执行文件已合并为 `stararm_tools_node`。
+旧启动文件已由 `stararm_ros tools.launch.py` 取代；运动指令默认禁用，
+需要时请使用 `enable_motion:=true` 启用。
 位姿话题现使用 `geometry_msgs/msg/Pose`，替代原来的
 `stararm_msgs/msg/PositionOrientation`；外部发布者和订阅者须更新消息类型及字段名。
 
@@ -147,7 +150,7 @@ source install/setup.bash
 终端 1——启动驱动与轨迹桥接节点：
 
 ```bash
-ros2 launch stararm_moveit_config driver.launch.py
+ros2 launch stararm_ros driver.launch.py
 ```
 
 终端 2——加载环境后，先检查反馈，再打开 MoveIt：
@@ -155,7 +158,7 @@ ros2 launch stararm_moveit_config driver.launch.py
 ```bash
 ros2 topic echo /joint_states --once
 ros2 action list -t
-ros2 launch stararm_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_ros actual_robot_demo.launch.py
 ```
 
 ### 规划并检查结果
@@ -308,6 +311,22 @@ ros2 bag play ./bag/fl-teaching-001
 
 先在虚拟 MoveIt 环境中使用示例。真实驱动运行时，同样的示例可能控制实物；切换到真机前必须核对目标位姿。
 
+### 主从仿真预览
+
+安装 reBotArm ROS 功能包后，在两个终端分别运行：
+
+```bash
+ros2 launch stararm_ros leader_sim.launch.py
+ros2 launch stararm_ros follower_sim.launch.py use_rviz:=true
+```
+
+滑块使用现有 Star Arm FL URDF 作为替代，并非经过验证的 LD 模型，发布
+`/stararm_sim/leader/joint_states`；预览节点发布
+`/stararm_sim/follower/joint_states` 用于虚拟 B601-RS 模型。六个关节使用
+**未经标定的同值映射**，并限制在 RS 仿真范围内；夹爪尚未映射。这只是可视化，
+不是经过验证的机械臂映射或物理仿真。两个启动文件均不读取实物，也不发送硬件指令。
+真实 ROS 主从控制尚未实现；需要主臂读取、标定映射、夹爪单位及超时停止验证。
+
 ### 读取关节状态和末端位姿
 
 活动驱动的关节反馈可直接读取，不必启动位姿示例：
@@ -319,7 +338,7 @@ ros2 topic echo /joint_states --once
 在 MoveIt 运行时，用另一终端启动位姿读取节点：
 
 ```bash
-ros2 launch stararm_moveit_config arm_moveit_read.launch.py
+ros2 launch stararm_ros tools.launch.py enable_motion:=false
 ```
 
 再用一个已加载环境的终端查看位姿输出：
@@ -328,19 +347,29 @@ ros2 launch stararm_moveit_config arm_moveit_read.launch.py
 ros2 topic echo /real_position_orientation --once
 ```
 
+使用 `log_pose:=true` 可定期打印位姿。`/real_gripper_command` 使用现有的
+开合状态判断，其与实物夹爪的对应关系尚未验证。
+
+启动文件默认 `enable_motion:=false`。可分别将 `enable_pose_monitoring`、
+`enable_gripper_monitoring`、`enable_pose_commands` 和 `enable_gripper_commands`
+设为 `false` 来禁用相应功能；`enable_motion:=false` 会禁用两种运动指令。
+这些参数在启动时设置，不控制独立的 Python 主从遥操作、其他控制路径或驱动启动时的运动。
+
 ### 发布已检查的目标序列
 
-先阅读 [topic_publisher.cpp](../stararm_moveit_write/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标、重新构建后，再分别在两个终端启动读写节点和发布器：
+先阅读 [topic_publisher.cpp](../stararm_tools/src/topic_publisher.cpp)。它每六秒循环发布预设位姿和夹爪目标，并非单次执行示例。按任务调整目标并重新构建，停止只读节点后，显式启用运动，再在另一终端启动发布器：
 
 ```bash
-ros2 launch stararm_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_ros tools.launch.py enable_motion:=true
 ```
 
 ```bash
-ros2 run stararm_moveit_write topic_publisher
+ros2 run stararm_tools topic_publisher
 ```
 
-单独的位姿读取节点与组合读写启动二选一，不要重复启动。向实物发送夹爪指令前，请核对[真机夹爪接口及待完成验证](#real-arm)。
+同一时间只运行一个工具节点。
+启用后收到的位姿目标会被执行，夹爪指令直接到达驱动，不经过 MoveIt
+碰撞规划。向实物发送夹爪指令前，请核对[真机夹爪接口及待完成验证](#real-arm)。
 
 **成功标志：** 读取位姿与模型对应，目标被接收，各次预期规划完成。仅显示消息已发布不等于实物已经执行。退出时先停止目标发布器，再停止示例节点和所选 MoveIt 模式。
 
@@ -396,7 +425,7 @@ export QT_AUTO_SCREEN_SCALE_FACTOR=0
 | [stararm_moveit_config](../stararm_moveit_config/) | MoveIt 启动与配置 |
 | [stararm_gazebo](../stararm_gazebo/) | Gazebo Classic 模型与启动文件 |
 | [stararm_bag_recorder](../stararm_bag_recorder/) | 将反馈转换为可回放的指令轨迹 |
-| [stararm_moveit_read](../stararm_moveit_read/)／[stararm_moveit_write](../stararm_moveit_write/)／[stararm_read_pose](../stararm_read_pose/) | 位姿示例 |
+| [stararm_tools](../stararm_tools/) | 位姿读取与运动示例 |
 | [SRDF](../stararm_moveit_config/config/stararm102_description.srdf) | 规划组、命名状态和碰撞排除配置 |
 | [joint_limits.yaml](../stararm_moveit_config/config/joint_limits.yaml)／[kinematics.yaml](../stararm_moveit_config/config/kinematics.yaml) | 规划限位和逆运动学求解器 |
 | [moveit_controllers.yaml](../stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt 动作端点配置 |

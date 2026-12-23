@@ -2,7 +2,21 @@
 
 ROS 2 packages for Star Arm 102 visualization, motion planning, simulation, and control.
 
-The guides target **Ubuntu 22.04 and ROS 2 Humble**. Physical-arm instructions target the **102-FL**; LD/HD hardware support is not established.
+All StarArm packages build on ROS 2 Jazzy with `rebotarm_bringup` available.
+Hardware and Gazebo operation on Jazzy remain unvalidated.
+
+Launch robot bringup from `stararm_ros`; MoveIt configuration remains in
+`stararm_moveit_config`. 
+
+| Package | Description |
+|---------|-------------|
+| `stararm_ros` | Robot bringup and control |
+| `stararm_moveit_config` | MoveIt configuration for Star Arm 102 |
+| `stararm_tools` | Monitoring and utility tools |
+
+The tools launch is monitoring-only by default. Set `enable_motion:=true` to accept motion commands.
+
+For a simulation-only leader/follower preview, see the [teleoperation preview guide](docs/README.md#teleoperation-preview).
 
 ## Documentation
 

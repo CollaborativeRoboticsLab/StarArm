@@ -87,6 +87,9 @@ The packages use the `stararm_` prefix. Renaming `robo_interfaces` (or
 recordings and external nodes using either previous name are not directly compatible.
 The controller executable is now in `stararm_driver`; use
 `ros2 run stararm_driver stararm102_controller` when starting it separately.
+The former pose-reader and writer executables and launch files have been replaced
+by `stararm_tools_node` and `stararm_ros tools.launch.py`. Motion commands are
+disabled by default; use `enable_motion:=true` to enable them.
 The pose topics now use `geometry_msgs/msg/Pose` instead of the former
 `stararm_msgs/msg/PositionOrientation`; external publishers and subscribers must
 update their message type and field names.
@@ -149,7 +152,7 @@ source install/setup.bash
 Terminal 1 — driver and trajectory bridge:
 
 ```bash
-ros2 launch stararm_moveit_config driver.launch.py
+ros2 launch stararm_ros driver.launch.py
 ```
 
 Terminal 2 — load the environment, then check feedback and open MoveIt:
@@ -157,7 +160,7 @@ Terminal 2 — load the environment, then check feedback and open MoveIt:
 ```bash
 ros2 topic echo /joint_states --once
 ros2 action list -t
-ros2 launch stararm_moveit_config actual_robot_demo.launch.py
+ros2 launch stararm_ros actual_robot_demo.launch.py
 ```
 
 ### Plan and check the result
@@ -308,6 +311,30 @@ ros2 bag play ./bag/fl-teaching-001
 
 ## Programming and interfaces
 
+<a id="teleoperation-preview"></a>
+### Leader–follower simulation preview
+
+With the reBotArm ROS stack installed, launch the virtual 102-LD controls and
+B601-RS preview in separate terminals:
+
+```bash
+ros2 launch stararm_ros leader_sim.launch.py
+ros2 launch stararm_ros follower_sim.launch.py use_rviz:=true
+```
+
+The leader sliders use the existing Star Arm FL URDF as a stand-in, not a
+validated LD model, and publish `/stararm_sim/leader/joint_states`. The preview
+publishes `/stararm_sim/follower/joint_states` for the virtual B601-RS model.
+It uses an **uncalibrated identity mapping** for six joints, clamped to the RS
+simulator limits, and does not map the gripper. This is only a visualization,
+not a validated robot mapping or a physics simulation. Neither launch reads
+physical hardware or sends hardware commands.
+
+Actual ROS teleoperation for LD → B601-RS or Star Arm FL is not implemented.
+It requires dedicated leader reading, calibrated mappings and gripper units,
+continuous follower control, and tested timeout/stop behavior. The separate
+direct-Python or LeRobot workflows are unaffected.
+
 Start with the virtual MoveIt environment. The same examples can command hardware if the real driver is running; review the target poses before switching to real execution.
 
 ### Read state and pose
@@ -321,7 +348,7 @@ ros2 topic echo /joint_states --once
 With MoveIt running, start the pose reader in another terminal:
 
 ```bash
-ros2 launch stararm_moveit_config arm_moveit_read.launch.py
+ros2 launch stararm_ros tools.launch.py enable_motion:=false
 ```
 
 In a further sourced terminal, inspect its pose output:
@@ -330,19 +357,33 @@ In a further sourced terminal, inspect its pose output:
 ros2 topic echo /real_position_orientation --once
 ```
 
+For periodic console output, launch with `log_pose:=true`. Gripper status on
+`/real_gripper_command` uses the existing open/close heuristic, which has not
+been validated against the physical gripper.
+
+The launch defaults to `enable_motion:=false`. Set any of `enable_pose_monitoring`,
+`enable_gripper_monitoring`, `enable_pose_commands`, or `enable_gripper_commands`
+to `false` to disable that function. `enable_motion:=false` disables both command
+functions regardless of their individual settings. These are startup options.
+They do not control the separate direct-Python leader–follower teleoperation,
+other control paths, or driver startup motion.
+
 ### Publish a reviewed target sequence
 
-Inspect [topic_publisher.cpp](../stararm_moveit_write/src/topic_publisher.cpp). It cycles through hard-coded pose and gripper targets every six seconds; it is not a one-shot example. Adjust targets to the task, rebuild, then start the read/write nodes and publisher in separate terminals:
+Inspect [topic_publisher.cpp](../stararm_tools/src/topic_publisher.cpp). It cycles through hard-coded pose and gripper targets every six seconds; it is not a one-shot example. Adjust targets to the task and rebuild. Stop the monitoring-only tools node, then enable motion and start the publisher in a separate terminal:
 
 ```bash
-ros2 launch stararm_moveit_config moveit_write_read.launch.py
+ros2 launch stararm_ros tools.launch.py enable_motion:=true
 ```
 
 ```bash
-ros2 run stararm_moveit_write topic_publisher
+ros2 run stararm_tools topic_publisher
 ```
 
-Use either the standalone pose reader or the combined read/write launch, not both. Check the [real-gripper interface and pending validation](#real-arm) before using gripper commands on hardware.
+Run only one tools node at a time. With motion enabled, incoming pose targets are executed
+and gripper commands reach the driver directly, bypassing MoveIt collision
+planning. Check the [real-gripper interface and pending validation](#real-arm)
+before using gripper commands on hardware.
 
 **Success:** the reader reports a pose matching the model, targets are received, and each intended plan completes. A published message alone is not proof of execution. Stop the target publisher first, then the example nodes and the selected MoveIt mode.
 
@@ -398,7 +439,7 @@ Report your OS, ROS distribution, repository commit, launch commands and complet
 | [stararm_moveit_config](../stararm_moveit_config/) | MoveIt launches and configuration |
 | [stararm_gazebo](../stararm_gazebo/) | Gazebo Classic models and launches |
 | [stararm_bag_recorder](../stararm_bag_recorder/) | Convert feedback to recorded command trajectories |
-| [stararm_moveit_read](../stararm_moveit_read/) / [stararm_moveit_write](../stararm_moveit_write/) / [stararm_read_pose](../stararm_read_pose/) | Pose examples |
+| [stararm_tools](../stararm_tools/) | Pose reading and motion examples |
 | [SRDF](../stararm_moveit_config/config/stararm102_description.srdf) | Planning groups, named states and collision exclusions |
 | [joint_limits.yaml](../stararm_moveit_config/config/joint_limits.yaml) / [kinematics.yaml](../stararm_moveit_config/config/kinematics.yaml) | Planning limits and inverse-kinematics solver |
 | [moveit_controllers.yaml](../stararm_moveit_config/config/moveit_controllers.yaml) | MoveIt action endpoint configuration |
