@@ -9,6 +9,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
+find_package(rosbag2_storage REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(stararm_msgs REQUIRED)
@@ -17,6 +18,7 @@ add_executable(bag_recorder src/bag_recorder.cpp)
 ament_target_dependencies(bag_recorder 
   rclcpp 
   rosbag2_cpp 
+  rosbag2_storage
   sensor_msgs 
   geometry_msgs
   rosidl_typesupport_cpp  # 添加这个关键依赖
@@ -30,6 +32,8 @@ DESTINATION lib/${PROJECT_NAME}
 )
 
 if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_recording test/test_recording.py TIMEOUT 90)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
   # comment the line when a copyright and license is added to all source files

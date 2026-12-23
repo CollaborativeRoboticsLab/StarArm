@@ -1,5 +1,6 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rosbag2_cpp/writer.hpp"
+#include "rosbag2_storage/topic_metadata.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "stararm_msgs/msg/set_angle.hpp"
 #include <algorithm>
@@ -76,13 +77,11 @@ public:
 
     writer_ = std::make_unique<rosbag2_cpp::Writer>();
     writer_->open(dataset_path_);
-    writer_->create_topic(
-        {
-            ROBO_SET_ANGLE_SUBSCRIBER,
-            "stararm_msgs/msg/SetAngle",
-            "cdr",
-            ""
-        });
+    rosbag2_storage::TopicMetadata topic;
+    topic.name = ROBO_SET_ANGLE_SUBSCRIBER;
+    topic.type = "stararm_msgs/msg/SetAngle";
+    topic.serialization_format = "cdr";
+    writer_->create_topic(topic);
 
     messages_written_ = 0;
     g_is_recording = true;
