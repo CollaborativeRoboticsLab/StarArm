@@ -26,11 +26,11 @@ def test_interactive_capture_from_ros_feedback(tmp_path, monkeypatch, follower_t
     config = tmp_path / "capture.yaml"
     gripper_joint = "gripper" if follower_type == "rebotarm" else "joint7_left"
     config.write_text(yaml.safe_dump({"stararm_calibration_capture": {"ros__parameters": {
-        "leader_id": "test_leader", "follower_id": "test_follower",
-        "follower_type": follower_type, "leader_topic": "/test/leader",
-        "follower_topic": "/test/follower", "gripper_topic": "/test/gripper",
-        "leader_arm_joints": ["joint1"], "follower_arm_joints": ["joint1"],
-        "leader_gripper_joint": "joint7_left", "follower_gripper_joint": gripper_joint,
+        "leader": {"id": "test_leader", "joint_states_topic": "/test/leader",
+                   "arm_joints": ["joint1"], "gripper_joint": "joint7_left"},
+        "follower": {"id": "test_follower", "type": follower_type,
+                     "joint_states_topic": "/test/follower", "gripper_topic": "/test/gripper",
+                     "arm_joints": ["joint1"], "gripper_joint": gripper_joint},
         "output_file": str(output), "max_stamp_skew_s": 0.5,
     }}}))
     rclpy.init()
@@ -108,6 +108,10 @@ def test_interactive_capture_from_ros_feedback(tmp_path, monkeypatch, follower_t
                 assert "Capture cancelled" in log_path.read_text()
                 return
             values = yaml.safe_load(output.read_text())["stararm_calibration_mapping"]["ros__parameters"]
+            assert values["leader_id"] == "test_leader"
+            assert values["follower_id"] == "test_follower"
+            assert values["leader_topic"] == "/test/leader"
+            assert values["follower_topic"] == "/test/follower"
             assert values["leader_joints"] == ["joint1", "joint7_left"]
             assert values["follower_joints"] == ["joint1", gripper_joint]
             assert values["scales"] == pytest.approx([-2.0, 5.0 / 0.6])
@@ -136,8 +140,8 @@ def test_closed_input_does_not_save_partial_file(tmp_path, monkeypatch):
     output = tmp_path / "incomplete.yaml"
     config = tmp_path / "capture.yaml"
     config.write_text(yaml.safe_dump({"stararm_calibration_capture": {"ros__parameters": {
-        "leader_id": "test_leader", "follower_id": "test_follower",
-        "follower_type": "stararm", "output_file": str(output),
+        "leader": {"id": "test_leader"},
+        "follower": {"id": "test_follower", "type": "stararm"}, "output_file": str(output),
     }}}))
     result = subprocess.run(
         ["ros2", "run", "stararm_calibration", "capture",
@@ -154,8 +158,8 @@ def test_interrupt_does_not_save_partial_file(tmp_path, monkeypatch):
     output = tmp_path / "interrupted.yaml"
     config = tmp_path / "capture.yaml"
     config.write_text(yaml.safe_dump({"stararm_calibration_capture": {"ros__parameters": {
-        "leader_id": "test_leader", "follower_id": "test_follower",
-        "follower_type": "stararm", "output_file": str(output),
+        "leader": {"id": "test_leader"},
+        "follower": {"id": "test_follower", "type": "stararm"}, "output_file": str(output),
     }}}))
     log_path = tmp_path / "capture.log"
     with log_path.open("w") as log:

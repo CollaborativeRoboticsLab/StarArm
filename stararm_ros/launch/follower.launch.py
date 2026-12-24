@@ -14,15 +14,34 @@ def unavailable(context):
 
 def generate_launch_description():
     enabled = LaunchConfiguration("enable_hardware")
+
+    config_arg = DeclareLaunchArgument(
+        "config",
+        default_value=PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "config", "leader_follower.yaml",
+        ]),
+    )
+    load_config = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "launch", "configure_leader_follower.launch.py",
+        ])),
+        launch_arguments={"config_section": "follower"}.items(),
+    )
+    enable_hardware_arg = DeclareLaunchArgument(
+        "enable_hardware",
+        default_value=LaunchConfiguration("yaml_enable_hardware"),
+        description="Physical follower control is not yet available",
+    )
+    disabled_message = LogInfo(
+        msg="Physical follower disabled; hardware control is not implemented",
+        condition=UnlessCondition(enabled),
+    )
+    reject_hardware = OpaqueFunction(function=unavailable, condition=IfCondition(enabled))
+
     return LaunchDescription([
-        DeclareLaunchArgument("config", default_value=PathJoinSubstitution([
-            FindPackageShare("stararm_ros"), "config", "leader_follower.yaml"])),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(PathJoinSubstitution([
-            FindPackageShare("stararm_ros"), "launch", "configure_leader_follower.launch.py"])),
-            launch_arguments={"config_section": "follower"}.items()),
-        DeclareLaunchArgument("enable_hardware", default_value=LaunchConfiguration("yaml_enable_hardware"),
-                              description="Physical follower control is not yet available"),
-        LogInfo(msg="Physical follower disabled; hardware control is not implemented",
-                condition=UnlessCondition(enabled)),
-        OpaqueFunction(function=unavailable, condition=IfCondition(enabled)),
+        config_arg,
+        load_config,
+        enable_hardware_arg,
+        disabled_message,
+        reject_hardware,
     ])

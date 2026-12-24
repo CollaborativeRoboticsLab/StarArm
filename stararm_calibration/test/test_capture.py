@@ -17,7 +17,9 @@ def test_default_config_is_ros_parameter_yaml():
     rclpy.init(args=["--ros-args", "--params-file", str(path)], context=context)
     try:
         params = parameter_dict_from_yaml_file(str(path), target_nodes=["stararm_calibration_capture"])
-        assert params["follower_type"].value.string_value == "rebotarm"
+        assert params["follower.type"].value.string_value == "rebotarm"
+        assert params["leader.id"].value.string_value
+        assert params["leader.joint_states_topic"].value.string_value == "/stararm/leader/joint_states"
     finally:
         rclpy.shutdown(context=context)
 
@@ -55,8 +57,8 @@ def test_save_is_ros_parameter_yaml_and_never_overwrites(tmp_path):
 
 
 def test_snapshot_rejects_stale_skewed_and_missing_feedback(tmp_path):
-    rclpy.init(args=["--ros-args", "-p", "leader_id:=leader", "-p", "follower_id:=follower",
-                     "-p", "follower_type:=stararm", "-p", f"output_file:={tmp_path / 'map.yaml'}"])
+    rclpy.init(args=["--ros-args", "-p", "leader.id:=leader", "-p", "follower.id:=follower",
+                     "-p", "follower.type:=stararm", "-p", f"output_file:={tmp_path / 'map.yaml'}"])
     node = CalibrationCapture()
     try:
         marker = time.monotonic()

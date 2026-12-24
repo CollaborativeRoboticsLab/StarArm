@@ -15,21 +15,51 @@ def check_port(context):
 
 def generate_launch_description():
     enabled = LaunchConfiguration("enable_hardware")
+    port = LaunchConfiguration("port")
+
+    config_arg = DeclareLaunchArgument(
+        "config",
+        default_value=PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "config", "leader_follower.yaml",
+        ]),
+    )
+    load_config = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare("stararm_ros"), "launch", "configure_leader_follower.launch.py",
+        ])),
+        launch_arguments={"config_section": "leader"}.items(),
+    )
+    enable_hardware_arg = DeclareLaunchArgument(
+        "enable_hardware",
+        default_value=LaunchConfiguration("yaml_enable_hardware"),
+        description="Connect to the physical leader for read-only feedback",
+    )
+    port_arg = DeclareLaunchArgument(
+        "port",
+        default_value=LaunchConfiguration("yaml_port"),
+        description="Leader serial device",
+    )
+
+    disabled_message = LogInfo(
+        msg="Physical leader disabled; set enable_hardware:=true and port:=<device>",
+        condition=UnlessCondition(enabled),
+    )
+    validate_port = OpaqueFunction(function=check_port, condition=IfCondition(enabled))
+    leader_reader = Node(
+        package="stararm_driver",
+        executable="leader_reader",
+        namespace="stararm/leader",
+        output="screen",
+        parameters=[{"port": port}],
+        condition=IfCondition(enabled),
+    )
+
     return LaunchDescription([
-        DeclareLaunchArgument("config", default_value=PathJoinSubstitution([
-            FindPackageShare("stararm_ros"), "config", "leader_follower.yaml"])),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(PathJoinSubstitution([
-            FindPackageShare("stararm_ros"), "launch", "configure_leader_follower.launch.py"])),
-            launch_arguments={"config_section": "leader"}.items()),
-        DeclareLaunchArgument("enable_hardware", default_value=LaunchConfiguration("yaml_enable_hardware"),
-                              description="Connect to the physical leader for read-only feedback"),
-        DeclareLaunchArgument("port", default_value=LaunchConfiguration("yaml_port"),
-                              description="Leader serial device"),
-        LogInfo(msg="Physical leader disabled; set enable_hardware:=true and port:=<device>",
-                condition=UnlessCondition(enabled)),
-        OpaqueFunction(function=check_port, condition=IfCondition(enabled)),
-        Node(package="stararm_driver", executable="leader_reader",
-             namespace="stararm/leader", output="screen",
-             parameters=[{"port": LaunchConfiguration("port")}],
-             condition=IfCondition(enabled)),
+        config_arg,
+        load_config,
+        enable_hardware_arg,
+        port_arg,
+        disabled_message,
+        validate_port,
+        leader_reader,
     ])

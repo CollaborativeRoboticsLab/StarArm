@@ -81,16 +81,16 @@ class CalibrationCapture(Node):
     def __init__(self, *, parameter_overrides=None):
         super().__init__("stararm_calibration_capture", parameter_overrides=parameter_overrides)
         defaults = {
-            "leader_id": "",
-            "follower_id": "",
-            "follower_type": "rebotarm",
-            "leader_topic": "/stararm/leader/joint_states",
-            "follower_topic": "/rebotarm/joint_states",
-            "gripper_topic": "/rebotarm/gripper/state",
-            "leader_arm_joints": [f"joint{i}" for i in range(1, 7)],
-            "follower_arm_joints": [f"joint{i}" for i in range(1, 7)],
-            "leader_gripper_joint": "joint7_left",
-            "follower_gripper_joint": "gripper",
+            "leader.id": "",
+            "follower.id": "",
+            "follower.type": "rebotarm",
+            "leader.joint_states_topic": "/stararm/leader/joint_states",
+            "follower.joint_states_topic": "/rebotarm/joint_states",
+            "follower.gripper_topic": "/rebotarm/gripper/state",
+            "leader.arm_joints": [f"joint{i}" for i in range(1, 7)],
+            "follower.arm_joints": [f"joint{i}" for i in range(1, 7)],
+            "leader.gripper_joint": "joint7_left",
+            "follower.gripper_joint": "gripper",
             "output_file": "./src/StarArm/stararm_calibration/calibrations/leader_to_follower.yaml",
             "sample_wait_s": 2.0,
             "max_age_s": 1.0,
@@ -106,11 +106,11 @@ class CalibrationCapture(Node):
         self.latest = {}
         self.subscriptions_ = [
             self.create_subscription(
-                JointState, self.settings[f"{name}_topic"],
+                JointState, self.settings[f"{name}.joint_states_topic"],
                 lambda msg, stream=name: self._receive(stream, msg), qos_profile_sensor_data)
             for name in ("leader", "follower")
         ]
-        if self.settings["follower_type"] == "rebotarm":
+        if self.settings["follower.type"] == "rebotarm":
             try:
                 from rebotarm_msgs.msg import JointMotorState
             except ModuleNotFoundError as exc:
@@ -120,35 +120,35 @@ class CalibrationCapture(Node):
                     "rebotarm_msgs must be built and sourced for raw reBot gripper feedback"
                 ) from exc
             self.subscriptions_.append(self.create_subscription(
-                JointMotorState, self.settings["gripper_topic"],
+                JointMotorState, self.settings["follower.gripper_topic"],
                 lambda msg: self._receive("gripper", msg), qos_profile_sensor_data))
         self.get_logger().warn(
             "Read-only capture: no motors are commanded; mappings are not hardware validated")
 
     def _validate_settings(self):
         s = self.settings
-        string_keys = ("leader_id", "follower_id", "leader_topic", "follower_topic",
-                       "gripper_topic", "leader_gripper_joint", "follower_gripper_joint",
-                       "output_file")
+        string_keys = ("leader.id", "follower.id", "leader.joint_states_topic",
+                       "follower.joint_states_topic", "follower.gripper_topic",
+                       "leader.gripper_joint", "follower.gripper_joint", "output_file")
         if any(not isinstance(s[key], str) or not s[key].strip() for key in string_keys):
             raise ValueError("IDs, topics, gripper joint names and output_file must be non-empty")
-        if s["leader_id"] == s["follower_id"]:
-            raise ValueError("leader_id and follower_id must be distinct")
-        if s["follower_type"] not in ("rebotarm", "stararm"):
-            raise ValueError("follower_type must be rebotarm or stararm")
-        topics = [s["leader_topic"], s["follower_topic"]]
-        if s["follower_type"] == "rebotarm":
-            topics.append(s["gripper_topic"])
+        if s["leader.id"] == s["follower.id"]:
+            raise ValueError("leader.id and follower.id must be distinct")
+        if s["follower.type"] not in ("rebotarm", "stararm"):
+            raise ValueError("follower.type must be rebotarm or stararm")
+        topics = [s["leader.joint_states_topic"], s["follower.joint_states_topic"]]
+        if s["follower.type"] == "rebotarm":
+            topics.append(s["follower.gripper_topic"])
         if len(set(topics)) != len(topics):
             raise ValueError("Feedback topics must be distinct")
-        leader = s["leader_arm_joints"]
-        follower = s["follower_arm_joints"]
+        leader = s["leader.arm_joints"]
+        follower = s["follower.arm_joints"]
         if (not leader or len(leader) != len(follower)
                 or any(not isinstance(name, str) or not name.strip()
                        for name in (*leader, *follower))
                 or len(set(leader)) != len(leader) or len(set(follower)) != len(follower)
-                or s["leader_gripper_joint"] in leader
-                or s["follower_gripper_joint"] in follower):
+                or s["leader.gripper_joint"] in leader
+                or s["follower.gripper_joint"] in follower):
             raise ValueError("Arm joint lists must be non-empty, paired and unique, excluding grippers")
         for key in ("sample_wait_s", "max_age_s", "max_stamp_skew_s",
                     "min_leader_span", "min_follower_span"):
@@ -212,11 +212,11 @@ class CalibrationCapture(Node):
 
     def capture(self):
         s = self.settings
-        leader_joints = [*s["leader_arm_joints"], s["leader_gripper_joint"]]
-        follower_joints = [*s["follower_arm_joints"], s["follower_gripper_joint"]]
+        leader_joints = [*s["leader.arm_joints"], s["leader.gripper_joint"]]
+        follower_joints = [*s["follower.arm_joints"], s["follower.gripper_joint"]]
         records = []
         for index, (leader_joint, follower_joint) in enumerate(zip(leader_joints, follower_joints)):
-            raw_gripper = s["follower_type"] == "rebotarm" and index == len(leader_joints) - 1
+            raw_gripper = s["follower.type"] == "rebotarm" and index == len(leader_joints) - 1
             first = None
             for label in ("A", "B"):
                 while True:
@@ -241,18 +241,19 @@ class CalibrationCapture(Node):
                     else:
                         records.append((first, observation, scale, offset))
                     break
-        raw_gripper = s["follower_type"] == "rebotarm"
+        raw_gripper = s["follower.type"] == "rebotarm"
         parameters = {
             "schema_version": 1,
             "mapping_model": "follower = scale * leader + offset",
             "hardware_validated": False,
             "captured_at_utc": datetime.now(timezone.utc).isoformat(),
-            "leader_id": s["leader_id"],
-            "follower_id": s["follower_id"],
-            "follower_type": s["follower_type"],
-            "leader_topic": s["leader_topic"],
-            "follower_topic": s["follower_topic"],
-            "gripper_topic": s["gripper_topic"] if raw_gripper else s["follower_topic"],
+            "leader_id": s["leader.id"],
+            "follower_id": s["follower.id"],
+            "follower_type": s["follower.type"],
+            "leader_topic": s["leader.joint_states_topic"],
+            "follower_topic": s["follower.joint_states_topic"],
+            "gripper_topic": (s["follower.gripper_topic"] if raw_gripper
+                              else s["follower.joint_states_topic"]),
             "max_age_s": s["max_age_s"],
             "max_stamp_skew_s": s["max_stamp_skew_s"],
             "min_leader_span": s["min_leader_span"],

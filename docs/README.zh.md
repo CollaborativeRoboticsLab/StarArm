@@ -349,7 +349,9 @@ ros2 launch rebotarm_bringup follower_sim.launch.py
 虚拟主臂会转发反馈并禁用滑块和模拟关节发布器。也可不启动虚拟主臂，直接在从臂
 预览中设置 `leader_topic:=/stararm/leader/joint_states`。
 
-主臂硬件连接默认禁用；`stararm_ros` 与 `rebotarm_bringup` 的
+主臂连接默认值来自 `stararm_ros/config/leader_follower.yaml`；当前配置在
+`/dev/ttyUSB0` 启用只读反馈，启动前请检查端口或设置 `enable_hardware:=false`。
+`stararm_ros` 与 `rebotarm_bringup` 的
 `follower.launch.py` 是安全占位文件，启用时报错，不会连接实物。真实 ROS 主从控制
 尚未实现；需要反馈验证、标定映射、夹爪单位、连续控制及超时停止验证。
 

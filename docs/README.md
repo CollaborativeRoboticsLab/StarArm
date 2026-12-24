@@ -359,7 +359,10 @@ publisher. Do not start another source on that topic. Without the twin, either
 follower preview can subscribe directly using
 `leader_topic:=/stararm/leader/joint_states`.
 
-The physical `leader.launch.py` defaults to `enable_hardware:=false`. The
+The physical `leader.launch.py` reads its defaults from
+`stararm_ros/config/leader_follower.yaml`; the current file enables read-only
+feedback on `/dev/ttyUSB0`. Check the port or set `enable_hardware:=false`
+before launching if needed. The
 `follower.launch.py` files in `stararm_ros` and `rebotarm_bringup` are
 fail-closed placeholders: enabling them reports an error and does not connect.
 

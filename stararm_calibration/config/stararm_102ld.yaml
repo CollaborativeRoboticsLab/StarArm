@@ -1,0 +1,12 @@
+stararm_102ld_profile:
+  ros__parameters:
+    model: "Star Arm 102-LD"
+    # Generic LeRobot leader defaults; applicability to this LD is unverified.
+    source: "lerobot-teleoperator-rebot-arm-102==1.0.1"
+    source_url: "https://github.com/Seeed-Projects/lerobot-teleoperator-rebot-arm-102/blob/8514914a645f6f5cb23e941d12ceaf85bc6e5c79/lerobot_teleoperator_rebot_arm_102/config_rebot_arm_102_leader.py"
+    hardware_validated: false
+    joint_names: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll", "gripper"]
+    servo_ids: [0, 1, 2, 3, 4, 5, 6]
+    range_units: "degrees"
+    range_min: [-150.0, -1.0, -200.0, -80.0, -90.0, -130.0, 0.0]
+    range_max: [150.0, 170.0, 1.0, 90.0, 90.0, 130.0, 270.0]

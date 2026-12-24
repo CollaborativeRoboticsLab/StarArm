@@ -1,21 +1,24 @@
 stararm_calibration_capture:
   ros__parameters:
-    leader_id: ""
-    follower_id: ""
-    follower_type: "rebotarm"
-    leader_topic: "/stararm/leader/joint_states"
-    follower_topic: "/rebotarm/joint_states"
-    gripper_topic: "/rebotarm/gripper/state"
-    leader_arm_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
-    follower_arm_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
-    leader_gripper_joint: "joint7_left"
-    follower_gripper_joint: "gripper"
+    leader:
+      id: "stararm_102ld_01"
+      joint_states_topic: "/stararm/leader/joint_states"
+      arm_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
+      gripper_joint: "joint7_left"
+    follower:
+      id: "rebotarm_601rs_01"
+      type: "rebotarm"
+      joint_states_topic: "/rebotarm/joint_states"
+      gripper_topic: "/rebotarm/gripper/state"
+      arm_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
+      gripper_joint: "gripper"
     output_file: "./src/StarArm/stararm_calibration/calibrations/leader_to_follower.yaml"
     sample_wait_s: 2.0
     max_age_s: 1.0
     max_stamp_skew_s: 0.1
     min_leader_span: 0.000001
     min_follower_span: 0.000001
+
 stararm_calibration_gui:
   ros__parameters:
     # Simulation-preview values only; replace with physically verified mapping.

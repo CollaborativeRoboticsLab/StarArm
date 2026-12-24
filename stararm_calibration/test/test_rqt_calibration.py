@@ -3,6 +3,7 @@ import os
 import signal
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 import rclpy
@@ -15,7 +16,8 @@ import yaml
 
 from stararm_calibration.capture import Observation
 from stararm_calibration.rqt_calibration import (
-    CalibrationPlugin, compare_observations, validate_gui_settings,
+    CalibrationPlugin, apply_mapping, compare_observations, load_parameters,
+    validate_gui_settings,
 )
 
 
@@ -47,14 +49,44 @@ def test_gui_settings_reject_invalid_scales():
         validate_gui_settings(invalid, 2)
 
 
+def test_sourced_profiles_and_mapping_are_ros_parameters():
+    root = Path(__file__).resolve().parents[2]
+    profile_dir = root / "stararm_calibration" / "config"
+    leader = load_parameters(str(profile_dir / "stararm_102ld.yaml"), "stararm_102ld_profile")
+    follower = load_parameters(str(profile_dir / "rebotarm_601rs.yaml"), "rebotarm_601rs_profile")
+    mapping = load_parameters(
+        str(root / "stararm_ros" / "config" / "mapping_stararm102LD_rebot601rs.yaml"),
+        "stararm_calibration_mapping")
+    capture = load_parameters(str(profile_dir / "capture.yaml"), "stararm_calibration_capture")
+    gui = load_parameters(str(profile_dir / "capture.yaml"), "stararm_calibration_gui")
+    for profile in (leader, follower):
+        assert profile["hardware_validated"] is False
+        assert len(profile["joint_names"]) == len(profile["range_min"]) == len(profile["range_max"]) == 7
+        assert all(low < high for low, high in zip(profile["range_min"], profile["range_max"]))
+    result = apply_mapping(gui, mapping, capture)
+    observations = [Observation(0.1, 0.0, 1, 1, 0)] * 7
+    rows = compare_observations(observations, result, rebot=True)
+    assert [row["mapped"] for row in rows] == pytest.approx(
+        [math.degrees(0.1), math.degrees(0.1), -math.degrees(0.1),
+         -math.degrees(0.1), -math.degrees(0.1), math.degrees(0.1), 0.6])
+    assert mapping["hardware_validated"] is False
+    capture["follower.arm_joints"] = list(reversed(capture["follower.arm_joints"]))
+    with pytest.raises(ValueError, match="joint order"):
+        apply_mapping(gui, mapping, capture)
+
+
 class FakeContext(QObject):
-    def __init__(self, path):
+    def __init__(self, path, mapping=None):
         super().__init__()
         self.path = str(path)
+        self.mapping = mapping
         self.widget = None
 
     def argv(self):
-        return ["--config", self.path]
+        args = ["--config", self.path]
+        if self.mapping is not None:
+            args.extend(["--mapping", str(self.mapping)])
+        return args
 
     def add_widget(self, widget):
         self.widget = widget
@@ -67,16 +99,26 @@ def test_live_gui_saves_only_matched_fresh_feedback(tmp_path, monkeypatch):
     monkeypatch.setenv("ROS_AUTOMATIC_DISCOVERY_RANGE", "LOCALHOST")
     output = tmp_path / "mapping.yaml"
     config = tmp_path / "config.yaml"
+    profile = tmp_path / "profile.yaml"
+    profile.write_text(yaml.safe_dump({"stararm_calibration_mapping": {"ros__parameters": {
+        "source": "test", "source_url": "test", "hardware_validated": False,
+        "follower_type": "rebotarm", "leader_joints": ["joint1", "joint7_left"],
+        "follower_joints": ["joint1", "gripper"], "leader_units": "radians",
+        "follower_units": "motor radians", "scales": [-1.0, 5.0], "offsets": [0.0, 0.0],
+    }}}))
+    default_settings = settings()
+    default_settings["scales"] = [1.0, 1.0]
     config.write_text(yaml.safe_dump({
         "stararm_calibration_capture": {"ros__parameters": {
-            "leader_id": "leader", "follower_id": "rebot", "follower_type": "rebotarm",
-            "leader_topic": "/test/leader", "follower_topic": "/test/follower",
-            "gripper_topic": "/test/gripper", "leader_arm_joints": ["joint1"],
-            "follower_arm_joints": ["joint1"], "leader_gripper_joint": "joint7_left",
-            "follower_gripper_joint": "gripper", "output_file": str(output),
+            "leader": {"id": "leader", "joint_states_topic": "/test/leader",
+                       "arm_joints": ["joint1"], "gripper_joint": "joint7_left"},
+            "follower": {"id": "rebot", "type": "rebotarm",
+                         "joint_states_topic": "/test/follower", "gripper_topic": "/test/gripper",
+                         "arm_joints": ["joint1"], "gripper_joint": "gripper"},
+            "output_file": str(output),
             "max_age_s": 0.5, "max_stamp_skew_s": 0.1,
         }},
-        "stararm_calibration_gui": {"ros__parameters": settings()},
+        "stararm_calibration_gui": {"ros__parameters": default_settings},
     }))
     app = QApplication.instance() or QApplication([])
     rclpy.init(args=[])
@@ -86,7 +128,7 @@ def test_live_gui_saves_only_matched_fresh_feedback(tmp_path, monkeypatch):
     gripper_pub = node.create_publisher(JointMotorState, "/test/gripper", qos_profile_sensor_data)
     plugin = None
     try:
-        context = FakeContext(config)
+        context = FakeContext(config, profile)
         plugin = CalibrationPlugin(context)
 
         def publish(leader_value):
@@ -132,6 +174,8 @@ def test_live_gui_saves_only_matched_fresh_feedback(tmp_path, monkeypatch):
         plugin.save_button.click()
         data = yaml.safe_load(output.read_text())["stararm_calibration_mapping"]["ros__parameters"]
         assert data["hardware_validated"] is False
+        assert data["leader_id"] == "leader"
+        assert data["follower_id"] == "rebot"
         assert data["scales"] == [-1.0, 5.0]
         assert data["offsets"] == pytest.approx([0.0, 0.0])
         assert data["follower_units"] == ["radians", "native_motor_position"]
@@ -159,10 +203,12 @@ def test_plugin_opens_in_rqt(tmp_path, monkeypatch):
     config = tmp_path / "rqt.yaml"
     config.write_text(yaml.safe_dump({
         "stararm_calibration_capture": {"ros__parameters": {
-            "leader_id": "leader", "follower_id": "follower", "follower_type": "stararm",
-            "leader_topic": "/test_rqt/leader", "follower_topic": "/test_rqt/follower",
-            "leader_arm_joints": ["joint1"], "follower_arm_joints": ["joint1"],
-            "follower_gripper_joint": "joint7_left", "output_file": str(tmp_path / "map.yaml"),
+            "leader": {"id": "leader", "joint_states_topic": "/test_rqt/leader",
+                       "arm_joints": ["joint1"]},
+            "follower": {"id": "follower", "type": "stararm",
+                         "joint_states_topic": "/test_rqt/follower",
+                         "arm_joints": ["joint1"], "gripper_joint": "joint7_left"},
+            "output_file": str(tmp_path / "map.yaml"),
         }},
         "stararm_calibration_gui": {"ros__parameters": settings()},
     }))

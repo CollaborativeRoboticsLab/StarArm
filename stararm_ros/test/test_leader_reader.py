@@ -54,16 +54,19 @@ def test_read_only_feedback_and_incomplete_sample(monkeypatch):
     uart.close.assert_called_once()
 
 
-def test_hardware_launches_fail_closed():
+def test_hardware_launches_fail_closed(tmp_path):
+    config = tmp_path / "leader_follower.yaml"
+    config.write_text(
+        'leader:\n  ros__parameters:\n    enable_hardware: false\n    port: ""\n'
+        'follower:\n  ros__parameters:\n    enable_hardware: false\n')
     for filename in ("leader.launch.py", "follower.launch.py"):
+        command = ["ros2", "launch", "stararm_ros", filename, f"config:={config}"]
         disabled = subprocess.run(
-            ["ros2", "launch", "stararm_ros", filename],
-            text=True, capture_output=True, timeout=15)
+            command, text=True, capture_output=True, timeout=15)
         assert disabled.returncode == 0
         assert "disabled" in disabled.stdout + disabled.stderr
         enabled = subprocess.run(
-            ["ros2", "launch", "stararm_ros", filename, "enable_hardware:=true"],
-            text=True, capture_output=True, timeout=15)
+            command + ["enable_hardware:=true"], text=True, capture_output=True, timeout=15)
         assert enabled.returncode != 0
         expected = "port:=" if filename.startswith("leader") else "not implemented"
         assert expected in enabled.stdout + enabled.stderr

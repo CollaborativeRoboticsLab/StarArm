@@ -1,17 +1,29 @@
 leader:
   ros__parameters:
-    enable_hardware: false
-    port: ""
+    enable_hardware: true
+    port: "/dev/ttyUSB0"
+
 leader_sim:
   ros__parameters:
     use_gui: true
     use_rviz: true
     use_hardware_teleop: false
+
 follower:
   ros__parameters:
     enable_hardware: false
+
 follower_sim:
   ros__parameters:
     visualize: true
     use_rviz: true
     leader_topic: "/stararm_sim/leader/joint_states"
+
+tools:
+  ros__parameters:
+    enable_motion: false
+    enable_pose_monitoring: true
+    enable_gripper_monitoring: true
+    enable_pose_commands: true
+    enable_gripper_commands: true
+    log_pose: false

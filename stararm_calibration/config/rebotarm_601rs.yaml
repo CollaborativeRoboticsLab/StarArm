@@ -1,0 +1,11 @@
+rebotarm_601rs_profile:
+  ros__parameters:
+    model: "reBot Arm B601-RS"
+    source: "lerobot-robot-seeed-b601==1.0.5"
+    source_url: "https://github.com/Seeed-Projects/lerobot-robot-seeed-b601/blob/0da1a1a5575905d77823227003ffee7672059780/lerobot_robot_seeed_b601/config_seeed_b601_rs_follower.py"
+    hardware_validated: false
+    joint_names: ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll", "gripper"]
+    motor_ids: [1, 2, 3, 4, 5, 6, 7]
+    range_units: "motor degrees"
+    range_min: [-145.0, 0.0, 0.0, -80.0, -90.0, -130.0, 0.0]
+    range_max: [145.0, 170.0, 200.0, 90.0, 90.0, 130.0, 270.0]

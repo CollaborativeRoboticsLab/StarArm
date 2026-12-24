@@ -44,12 +44,26 @@ def test_hardware_launch_yaml_and_override(tmp_path):
     assert "valid ROS parameter file" in invalid.stdout + invalid.stderr
 
 
+def test_leader_uses_yaml_port_and_cli_override(tmp_path):
+    config = tmp_path / "leader_follower.yaml"
+    config.write_text(
+        'leader:\n  ros__parameters:\n'
+        '    enable_hardware: true\n    port: "/nonexistent-yaml-leader"\n')
+    command = ["ros2", "launch", "stararm_ros", "leader.launch.py", f"config:={config}"]
+    from_yaml = subprocess.run(command, text=True, capture_output=True, timeout=20)
+    assert "/nonexistent-yaml-leader" in from_yaml.stdout + from_yaml.stderr
+    overridden = subprocess.run(
+        command + ["port:=/nonexistent-cli-leader"], text=True, capture_output=True, timeout=20)
+    assert "/nonexistent-cli-leader" in overridden.stdout + overridden.stderr
+    assert "/nonexistent-yaml-leader" not in overridden.stdout + overridden.stderr
+
+
 def test_default_config_is_ros_parameter_yaml():
     path = Path(__file__).parents[1] / "config" / "leader_follower.yaml"
     context = rclpy.context.Context()
     rclpy.init(args=["--ros-args", "--params-file", str(path)], context=context)
     try:
-        for section in ("leader", "leader_sim", "follower", "follower_sim"):
+        for section in ("leader", "leader_sim", "follower", "follower_sim", "tools"):
             assert parameter_dict_from_yaml_file(str(path), target_nodes=[section])
     finally:
         rclpy.shutdown(context=context)

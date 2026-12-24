@@ -1,0 +1,14 @@
+stararm_calibration_mapping:
+  ros__parameters:
+    # Candidate for 102-LD; sourced from B601-RS plugin, not validated on this pair.
+    source: "lerobot-robot-seeed-b601==1.0.5"
+    source_url: "https://github.com/Seeed-Projects/lerobot-robot-seeed-b601/blob/0da1a1a5575905d77823227003ffee7672059780/lerobot_robot_seeed_b601/config_seeed_b601_rs_follower.py"
+    hardware_validated: false
+    follower_type: "rebotarm"
+    leader_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7_left"]
+    follower_joints: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "gripper"]
+    leader_units: "radians"
+    follower_units: "motor radians"
+    scales: [1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 6.0]
+    # Candidate zero offsets assume corresponding calibrated origins.
+    offsets: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

@@ -43,6 +43,27 @@ def validate_gui_settings(settings, count):
             raise ValueError(f"{key} must be positive and finite")
 
 
+def apply_mapping(settings, mapping, capture_settings):
+    expected = {"source", "source_url", "hardware_validated", "follower_type",
+                "leader_joints", "follower_joints", "leader_units", "follower_units",
+                "scales", "offsets"}
+    if set(mapping) != expected:
+        raise ValueError(f"Mapping parameters must contain exactly: {', '.join(sorted(expected))}")
+    if (mapping["hardware_validated"] is not False
+            or mapping["follower_type"] != "rebotarm"
+            or capture_settings["follower.type"] != "rebotarm"
+            or mapping["leader_units"] != "radians"
+            or mapping["follower_units"] != "motor radians"):
+        raise ValueError("Mapping requires unvalidated reBot motor-radian feedback")
+    leader = [*capture_settings["leader.arm_joints"], capture_settings["leader.gripper_joint"]]
+    follower = [*capture_settings["follower.arm_joints"], capture_settings["follower.gripper_joint"]]
+    if mapping["leader_joints"] != leader or mapping["follower_joints"] != follower:
+        raise ValueError("Mapping joint order does not match capture configuration")
+    result = {**settings, "scales": mapping["scales"], "offsets": mapping["offsets"]}
+    validate_gui_settings(result, len(leader))
+    return result
+
+
 def compare_observations(observations, settings, rebot):
     rows = []
     for index, observation in enumerate(observations):
@@ -77,6 +98,7 @@ class CalibrationPlugin(Plugin):
         parser = argparse.ArgumentParser(add_help=False)
         parser.add_argument("--config", default=(
             get_package_share_directory("stararm_calibration") + "/config/capture.yaml"))
+        parser.add_argument("--mapping", help="Optional ROS parameter YAML preview mapping")
         args, unknown = parser.parse_known_args(context.argv())
         if unknown:
             raise ValueError(f"Unknown calibration plugin arguments: {unknown}")
@@ -87,12 +109,15 @@ class CalibrationPlugin(Plugin):
         self.thread = None
         try:
             self.settings = load_parameters(args.config, "stararm_calibration_gui")
+            if args.mapping:
+                mapping = load_parameters(args.mapping, "stararm_calibration_mapping")
+                self.settings = apply_mapping(self.settings, mapping, self.node.settings)
             self.leader_joints = [
-                *self.node.settings["leader_arm_joints"], self.node.settings["leader_gripper_joint"]]
+                *self.node.settings["leader.arm_joints"], self.node.settings["leader.gripper_joint"]]
             self.follower_joints = [
-                *self.node.settings["follower_arm_joints"], self.node.settings["follower_gripper_joint"]]
+                *self.node.settings["follower.arm_joints"], self.node.settings["follower.gripper_joint"]]
             validate_gui_settings(self.settings, len(self.leader_joints))
-            self.rebot = self.node.settings["follower_type"] == "rebotarm"
+            self.rebot = self.node.settings["follower.type"] == "rebotarm"
             self.saved = False
             self._create_widget(context)
             self.executor = SingleThreadedExecutor()
@@ -219,12 +244,13 @@ class CalibrationPlugin(Plugin):
                 "capture_method": "manual_aligned_reference",
                 "hardware_validated": False,
                 "captured_at_utc": datetime.now(timezone.utc).isoformat(),
-                "leader_id": s["leader_id"],
-                "follower_id": s["follower_id"],
-                "follower_type": s["follower_type"],
-                "leader_topic": s["leader_topic"],
-                "follower_topic": s["follower_topic"],
-                "gripper_topic": s["gripper_topic"] if self.rebot else s["follower_topic"],
+                "leader_id": s["leader.id"],
+                "follower_id": s["follower.id"],
+                "follower_type": s["follower.type"],
+                "leader_topic": s["leader.joint_states_topic"],
+                "follower_topic": s["follower.joint_states_topic"],
+                "gripper_topic": (s["follower.gripper_topic"] if self.rebot
+                                  else s["follower.joint_states_topic"]),
                 "leader_joints": self.leader_joints,
                 "follower_joints": self.follower_joints,
                 "leader_units": ["radians"] * len(rows),

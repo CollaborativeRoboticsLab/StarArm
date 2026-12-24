@@ -19,6 +19,16 @@ def test_tools_options(tmp_path, monkeypatch):
     monkeypatch.setenv("ROS_DOMAIN_ID", str(100 + os.getpid() % 100))
     monkeypatch.setenv("ROS_AUTOMATIC_DISCOVERY_RANGE", "LOCALHOST")
     wrapper = Path(__file__).with_name("tools_test_wrapper.launch.py")
+    config = tmp_path / "tools.yaml"
+    config.write_text(
+        "tools:\n  ros__parameters:\n"
+        "    enable_motion: false\n"
+        "    enable_pose_monitoring: true\n"
+        "    enable_gripper_monitoring: false\n"
+        "    enable_pose_commands: true\n"
+        "    enable_gripper_commands: true\n"
+        "    log_pose: false\n"
+    )
     processes = []
     logs = []
     rclpy.init()
@@ -73,9 +83,11 @@ def test_tools_options(tmp_path, monkeypatch):
 
     try:
         _, moveit_log = start("moveit", "move_group.launch.py", "package:=stararm_moveit_config")
-        monitor, monitor_log = start("monitor", "tools.launch.py", "log_pose:=true")
+        monitor, monitor_log = start(
+            "monitor", "tools.launch.py", f"config:={config}", "log_pose:=true")
         wait_for(lambda: node.count_publishers(namespace + "/real_position_orientation") > 0)
         wait_for(lambda: "Listening to joint states" in monitor_log.read_text())
+        assert node.count_publishers(namespace + "/real_gripper_command") == 0
         for _ in range(25):
             rclpy.spin_once(node, timeout_sec=0.1)
         assert not poses
@@ -105,9 +117,12 @@ def test_tools_options(tmp_path, monkeypatch):
         stop(monitor)
         wait_for(lambda: node.count_publishers(namespace + "/real_position_orientation") == 0)
 
-        enabled, _ = start("enabled", "tools.launch.py", "enable_motion:=true")
+        enabled, _ = start(
+            "enabled", "tools.launch.py", f"config:={config}",
+            "enable_motion:=true", "enable_gripper_monitoring:=true")
         wait_for(lambda: gripper_pub.get_subscription_count() == 1)
         wait_for(lambda: node.count_publishers(namespace + "/set_angle_topic") == 1)
+        wait_for(lambda: node.count_publishers(namespace + "/real_gripper_command") == 1)
         gripper_pub.publish(GripperCommand(command="invalid"))
         for _ in range(15):
             rclpy.spin_once(node, timeout_sec=0.1)
