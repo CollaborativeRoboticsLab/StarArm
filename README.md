@@ -15,6 +15,7 @@ Launch robot bringup from `stararm_ros`; MoveIt configuration remains in
 | `stararm_tools` | Monitoring and utility tools |
 | `stararm_lerobot` | Observation-only LeRobot dataset recording |
 | `stararm_bag_recorder` | Raw ROS bag recording and legacy joint recording |
+| `stararm_calibration` | Read-only interactive leader/follower mapping capture |
 
 ## Leader Mode with ROS2
 
@@ -78,6 +79,10 @@ Leader and follower launch defaults are in
 arguments override the corresponding YAML values. The launch files read their
 named `ros__parameters` sections as launch defaults; they are not live node
 parameters. Enabling physical follower control still fails closed.
+
+For a read-only rqt joint comparison or interactive mapping measurements, see
+the [calibration guide](stararm_calibration/README.md). Captured mappings are
+not validated for hardware control and are not used by the follower launches.
 
 ## Data recording
 

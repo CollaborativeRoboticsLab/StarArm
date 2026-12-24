@@ -52,3 +52,9 @@ and is not evidence of commands executed by the follower. These episodes can be
 loaded and inspected as LeRobot datasets but are not ready for action-policy
 training. A validated command mapping and action recording are future work.
 Physical leader/follower control has not been validated.
+
+See [TODO.md](TODO.md) for the remaining recording work. The ROS recorder
+does not require a LeRobot robot or teleoperator plugin. The reBotArm dev
+container separately installs `lerobot-teleoperator-rebot-arm-102==1.0.1`
+and `lerobot-robot-seeed-b601==1.0.5` for direct LeRobot workflows; they are
+not the StarArm-FL plugins.

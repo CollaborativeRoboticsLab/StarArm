@@ -1,0 +1,14 @@
+<library path="stararm_calibration">
+  <class name="stararm_calibration/Calibration"
+         type="stararm_calibration.rqt_calibration.CalibrationPlugin"
+         base_class_type="rqt_gui_py::Plugin">
+    <description>Read-only StarArm leader/follower alignment capture.</description>
+    <qtgui>
+      <group>
+        <label>Robot Tools</label>
+      </group>
+      <label>StarArm Calibration</label>
+      <statustip>Compare leader and follower feedback without commanding hardware.</statustip>
+    </qtgui>
+  </class>
+</library>
